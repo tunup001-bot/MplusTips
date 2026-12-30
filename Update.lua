@@ -1,10 +1,10 @@
 local _, ns = ...
 
 -- 새 버전을 낼 때: TOC 의 Version 과 아래 VERSION, NOTES 를 같이 바꿀 것
-local VERSION = "6.0"
+local VERSION = "6.1"
 local NOTES = [[
-- 타임라인 스킬 기믹을 게임 안에서 편집 (/mptedit)
-- 기본 타임라인 숨김/보이기 추가
+- 보스전에 그 보스의 기믹 창 자동 표시
+- /mptedit 에 "선택" 버튼 추가, 첫 시전 기믹이 저장 안 되던 문제 수정
 ]]
 local URL = "https://github.com/tunup001-bot/MplusTips"
 local PREFIX, lastSent, told = "MPTVER", 0, false

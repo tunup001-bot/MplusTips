@@ -15,9 +15,18 @@ local function Store()
   return db.myTips
 end
 
+-- "발아 (2)" 처럼 붙는 횟수는 떼고 같은 스킬로 본다
+local function NameKey(name)
+  return "n:" .. name:gsub("%(%d+%)", ""):gsub("%s", "")
+end
+
+-- 우선순위: 이름 > 아이콘 > 타이머 길이 (비밀값은 건너뜀)
 local function KeyOf(info)
   if not Secret(info.spellName) and type(info.spellName) == "string" then
-    return "n:" .. info.spellName:gsub("%s", "")
+    return NameKey(info.spellName)
+  end
+  if not Secret(info.iconFileID) and info.iconFileID then
+    return string.format("i:%d:%s", encID, tostring(info.iconFileID))
   end
   if Secret(info.duration) or type(info.duration) ~= "number" then return end
   return string.format("d:%d:%.1f", encID, info.duration)
@@ -25,14 +34,19 @@ end
 
 -- Timeline.lua 가 호출: 내가 적은 문구가 있으면 그것을 쓴다
 function ns.MyTip(info)
-  local key = KeyOf(info)
-  local t = key and Store()[key]
+  local store, key = Store(), KeyOf(info)
+  local t = key and store[key]
+  -- 6.0 에서 저장한 것 (첫 시전은 보스 번호 0 으로 저장돼 있었음)
+  if not t and not Secret(info.duration) and type(info.duration) == "number" then
+    t = store[string.format("d:%d:%.1f", encID, info.duration)]
+      or store[string.format("d:0:%.1f", info.duration)]
+  end
   return t and t.tip
 end
 
 function ns.MyTipByName(name)
   if Secret(name) or type(name) ~= "string" then return end
-  local t = Store()["n:" .. name:gsub("%s", "")]
+  local t = Store()[NameKey(name)]
   return t and t.tip
 end
 
@@ -45,6 +59,7 @@ local function Record(info)
   -- 비밀값도 이번 접속 동안 메모리에 두고 화면에 보여주는 것은 가능하다
   seen[key] = { name = info.spellName, icon = info.iconFileID, label = string.format("%s · %.0f초", encName, dur) }
   order[#order + 1] = key
+  seen[key].boss = ns.curBoss
   if win and win:IsShown() then Refresh() end
 end
 
@@ -66,6 +81,7 @@ function Refresh()
   for i, r in ipairs(rows) do
     local key = list[(page - 1) * PER + i]
     r.key = key
+    r.pick:SetShown(key ~= nil and seen[key] ~= nil and seen[key].boss ~= nil)
     r.box:ClearFocus()
     if key then
       local s, t = seen[key], Store()[key]
@@ -140,11 +156,24 @@ local function Build()
     r.label:SetSize(150, 12)
     r.label:SetJustifyH("LEFT")
     r.box = CreateFrame("EditBox", nil, r, "InputBoxTemplate")
-    r.box:SetSize(330, 22)
+    r.box:SetSize(270, 22)
     r.box:SetPoint("LEFT", 198, 0)
     r.box:SetAutoFocus(false)
     r.box:SetScript("OnTextChanged", function(_, user) if user then Save(r) end end)
     r.box:SetScript("OnEnterPressed", r.box.ClearFocus)
+    r.pick = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
+    r.pick:SetSize(54, 22)
+    r.pick:SetPoint("LEFT", 474, 0)
+    r.pick:SetText("선택")
+    r.pick:SetScript("OnClick", function()
+      local s = r.key and seen[r.key]
+      if not s or not s.boss then return end
+      local tips = s.boss.tips
+      r.n = (r.n or 0) % #tips + 1
+      r.box:SetText(tips[r.n][2])
+      r.box:SetCursorPosition(0)
+      Save(r)
+    end)
     rows[i] = r
   end
   Button("< 이전", 70, "BOTTOMLEFT", 14, 12, function() page = page - 1 Refresh() end)
@@ -190,6 +219,6 @@ f:SetScript("OnEvent", function(_, event, a, b)
   elseif event == "ENCOUNTER_END" then
     encID, encName = 0, "보스전 밖"
   else
-    pcall(Record, a)
+    C_Timer.After(1, function() pcall(Record, a) end)
   end
 end)

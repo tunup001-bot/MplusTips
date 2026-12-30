@@ -398,9 +398,11 @@ f:SetScript("OnEvent", function(_, ev, a1, a2, _, _, a5)
     killed = {}
     C_Timer.After(1, function() Load() end)
   else
+    if ev == "ENCOUNTER_END" then ns.BossPanel(nil) end
     local key = DungeonKey()
     if not key then return end
     local idx = BossIndexFor(key, a1, a2)
+    if ev == "ENCOUNTER_START" then ns.BossPanel(idx and D[key].bosses[idx]) end
     if ev == "ENCOUNTER_START" then
       if idx then Load(idx) end
     elseif a5 == 1 then

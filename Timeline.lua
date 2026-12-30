@@ -39,7 +39,7 @@ local function TipFor(name)
   if issecretvalue and issecretvalue(name) then
     if not warned then
       warned = true
-      ns.Print("스킬 이름이 비밀값입니다. /mptedit 에서 스킬별로 기믹을 적어주세요.")
+      ns.Print("스킬 이름이 비밀값이라 자동 연결이 안 됩니다. 보스 기믹은 옆 창에 표시됩니다.")
     end
     return ""
   end

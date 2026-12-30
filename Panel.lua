@@ -1,0 +1,42 @@
+local _, ns = ...
+
+-- 보스전 동안 그 보스의 기믹 전체를 띄운다 (스킬 이름이 비밀값이어도 나온다)
+local box = CreateFrame("Frame", "MplusTipsBoss", UIParent, "BackdropTemplate")
+box:SetWidth(360)
+box:SetBackdrop(ns.BACKDROP)
+box:SetBackdropColor(0, 0, 0, 0.8)
+box:SetBackdropBorderColor(1, 0.82, 0, 1)
+box:SetMovable(true)
+box:SetClampedToScreen(true)
+box:EnableMouse(true)
+box:RegisterForDrag("LeftButton")
+box:SetScript("OnDragStart", box.StartMoving)
+box:SetScript("OnDragStop", function(self)
+  self:StopMovingOrSizing()
+  local p, _, rp, x, y = self:GetPoint()
+  ns.S().bossPos = { p, rp, x, y }
+end)
+box:Hide()
+
+local text = box:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+text:SetPoint("TOPLEFT", 8, -8)
+text:SetWidth(344)
+text:SetJustifyH("LEFT")
+text:SetSpacing(4)
+
+function ns.BossPanel(boss)
+  ns.curBoss = boss
+  local db = ns.S()
+  if not boss or not db or not db.dbm then box:Hide() return end
+  local lines = { "|cffffd100" .. boss.name .. "|r" }
+  for _, t in ipairs(boss.tips) do
+    lines[#lines + 1] = "- " .. t[2]:gsub("<(.-)>", "|cffff66cc<%1>|r")
+  end
+  text:SetText(table.concat(lines, "\n"))
+  box:SetHeight(text:GetStringHeight() + 16)
+  local p = db.bossPos
+  box:ClearAllPoints()
+  if p then box:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+  else box:SetPoint("RIGHT", UIParent, "RIGHT", -60, 120) end
+  box:Show()
+end

@@ -52,15 +52,13 @@ toast:SetScript("OnDragStop", function(self)
 end)
 
 local function OpenToast(text)
-  toast:SetScale(DB.toastScale or 1.3)
-  toast:ClearAllPoints()
-  toast:SetPoint(DB.toastPos[1], UIParent, DB.toastPos[2], DB.toastPos[3], DB.toastPos[4])
-  if ns.tl and ns.tl:IsShown() then   -- 타임라인 표시 아래로
-    toast:ClearAllPoints()
-    toast:SetPoint("TOP", ns.tl, "BOTTOM", 0, -4)
-  end
+  ns.Place("warn", toast)
+  toast.text:ClearAllPoints()
+  toast.text:SetPoint("TOPLEFT", 8, -5)
+  toast.text:SetFontObject("GameFontHighlight")
+  toast.text:SetWidth(ns.Cfg("warn").width - 16)
   toast.text:SetText(text)
-  toast:SetHeight(toast.text:GetStringHeight() + 16)
+  toast:SetHeight(toast.text:GetStringHeight() + 10)
   toast:Show()
   toast.token = toast.token + 1
 end
@@ -68,8 +66,9 @@ end
 local function ShowToast(t, icon)
   if toast.moving then return end
   local text = t[2]:gsub("<(.-)>", "|cffff66cc<%1>|r")
-  if icon then text = "|T" .. icon .. ":22|t " .. text end
+  if icon then text = "|T" .. icon .. ":16|t " .. text end
   OpenToast(text)
+  ns.Sound("warn")
   local tok = toast.token
   C_Timer.After(DB.toastSecs or 6, function() if toast.token == tok then toast:Hide() end end)
 end

@@ -2,10 +2,11 @@ local _, ns = ...
 
 -- 블리자드 기본 보스 타임라인의 스킬을 시전 직전에 상단에 표시
 -- 이름/아이콘은 비밀값일 수 있어 비교하지 않고 화면에 그대로 넘긴다
-local LEAD, ROWS, H = 5, 3, 54
+local LEAD, ROWS = 5, 3
+local played = {}
 
 local box = CreateFrame("Frame", "MplusTipsTimeline", UIParent)
-box:SetSize(360, H)
+box:SetSize(260, 24)
 box:SetFrameStrata("DIALOG")
 box:Hide()
 ns.tl = box
@@ -13,23 +14,21 @@ ns.tl = box
 local rows = {}
 for i = 1, ROWS do
   local r = CreateFrame("Frame", nil, box, "BackdropTemplate")
-  r:SetSize(360, H - 2)
-  r:SetPoint("TOP", 0, -(i - 1) * H)
   r:SetBackdrop(ns.BACKDROP)
-  r:SetBackdropColor(0, 0, 0, 0.85)
+  r:SetBackdropColor(0, 0, 0, 0.8)
   r:SetBackdropBorderColor(1, 0.82, 0, 1)
   r.icon = r:CreateTexture(nil, "ARTWORK")
-  r.icon:SetSize(26, 26)
-  r.icon:SetPoint("TOPLEFT", 4, -4)
-  r.time = r:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  r.time:SetPoint("TOPRIGHT", -8, -9)
-  r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
-  r.name:SetPoint("TOPLEFT", 38, -7)
-  r.name:SetSize(270, 20)
+  r.icon:SetSize(18, 18)
+  r.icon:SetPoint("TOPLEFT", 3, -3)
+  r.time = r:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  r.time:SetPoint("TOPRIGHT", -6, -6)
+  r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  r.name:SetPoint("TOPLEFT", 26, -6)
+  r.name:SetPoint("RIGHT", -24, 0)
+  r.name:SetHeight(12)
   r.name:SetJustifyH("LEFT")
-  r.tip = r:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  r.tip:SetPoint("TOPLEFT", 6, -33)
-  r.tip:SetSize(348, 16)
+  r.tip = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  r.tip:SetPoint("TOPLEFT", 6, -24)
   r.tip:SetJustifyH("LEFT")
   rows[i] = r
 end
@@ -72,25 +71,34 @@ local function Update()
   local db = ns.S()
   if not db or not db.dbm then box:Hide() return end
   local list = Collect()
-  if #list == 0 then box:Hide() return end
-  local pos = db.toastPos
-  box:SetScale(db.toastScale or 1.3)
-  box:ClearAllPoints()
-  box:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
-  box:SetHeight(math.min(#list, ROWS) * H)
+  if #list == 0 then box:Hide() wipe(played) return end
+  ns.Place("line", box)
+  local width, y = ns.Cfg("line").width, 0
   for i, r in ipairs(rows) do
     local e = list[i]
     if e then
       local info = C_EncounterTimeline.GetEventInfo(e.id)
+      local tip = TipFor(info.spellName):gsub("<(.-)>", "|cffff66cc<%1>|r")
       r.icon:SetTexture(info.iconFileID)
       r.name:SetText(info.spellName)
-      r.tip:SetText(TipFor(info.spellName))
+      r.tip:SetWidth(width - 12)
+      r.tip:SetText(tip)
       r.time:SetFormattedText("%.0f", math.ceil(e.rem))
+      local h = tip == "" and 24 or 29 + r.tip:GetStringHeight()
+      r:SetSize(width, h)
+      r:ClearAllPoints()
+      r:SetPoint("TOP", 0, -y)
+      y = y + h + 2
       r:Show()
+      if not played[e.id] then
+        played[e.id] = true
+        ns.Sound("line")
+      end
     else
       r:Hide()
     end
   end
+  box:SetHeight(y)
   box:Show()
 end
 

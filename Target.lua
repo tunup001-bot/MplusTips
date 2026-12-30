@@ -3,15 +3,18 @@ local _, ns = ...
 -- 보스가 대상을 잡고 시전하면 "스킬 → 대상자" 를 상단에 표시
 -- 이름은 비밀값일 수 있어 비교/가공 없이 SetFormattedText 로 넘긴다
 local box = CreateFrame("Frame", "MplusTipsTarget", UIParent, "BackdropTemplate")
-box:SetSize(360, 52)
+box:SetSize(260, 24)
 box:SetFrameStrata("DIALOG")
 box:SetBackdrop(ns.BACKDROP)
 box:SetBackdropColor(0, 0, 0, 0.85)
 box:SetBackdropBorderColor(1, 0.2, 0.2, 1)
 box:Hide()
-local text = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
-text:SetPoint("CENTER")
-text:SetSize(348, 44)
+local text = box:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+text:SetPoint("TOPLEFT", 6, -6)
+text:SetPoint("RIGHT", -6, 0)
+text:SetHeight(12)
+local sub = box:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+sub:SetPoint("TOPLEFT", 6, -23)
 
 local token, failed = 0, false
 
@@ -28,19 +31,21 @@ local function Show(unit, channel)
   if channel then spell = UnitChannelInfo(unit) else spell = UnitCastingInfo(unit) end
   local target = UnitSpellTargetName(unit)
   if type(spell) == "nil" or type(target) == "nil" then return end
-  local pos = db.toastPos
-  box:SetScale(db.toastScale or 1.3)
-  box:ClearAllPoints()
-  box:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4] - 180)
+  ns.Place("target", box)
   local tip = ns.TipFor and ns.TipFor(spell) or ""
-  text:SetFormattedText("%s → %s\n%s", spell, target, tip)
+  tip = tip:gsub("<(.-)>", "|cffff66cc<%1>|r")
+  text:SetFormattedText("%s → %s", spell, target)
+  sub:SetWidth(ns.Cfg("target").width - 12)
+  sub:SetText(tip)
+  box:SetHeight(tip == "" and 24 or 29 + sub:GetStringHeight())
   -- 대상이 탱커면 투명하게 (결과가 비밀값이라 if 로 판단하지 않고 그대로 넘긴다)
   box:SetAlpha(1)
   local tank = TankUnit()
-  if tank and UnitIsSpellTarget and box.SetAlphaFromBoolean then
+  if not db.showTankTarget and tank and UnitIsSpellTarget and box.SetAlphaFromBoolean then
     box:SetAlphaFromBoolean(UnitIsSpellTarget(unit, tank), 0, 1)
   end
   box:Show()
+  ns.Sound("target")
   token = token + 1
   local mine = token
   C_Timer.After(4, function() if token == mine then box:Hide() end end)

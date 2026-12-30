@@ -1,12 +1,11 @@
 local _, ns = ...
 
 -- 새 버전을 낼 때: TOC 의 Version 과 아래 VERSION, NOTES 를 같이 바꿀 것
-local VERSION = "5.7"
+local VERSION = "5.8"
 local NOTES = [[
-- 보스 타임라인 스킬을 상단에 기믹과 함께 표시
-- 보스가 노리는 대상자 표시 (탱커 제외)
-- 대상자 기믹 문구 정리
-- 업데이트 안내 추가
+- 상단 표시 크기를 줄이고 여백 정리
+- 표시별 크기, 너비, 위치, 경고음 설정 추가
+- 탱커 대상 표시 켜기/끄기 추가
 ]]
 local URL = "https://github.com/tunup001-bot/MplusTips"
 local PREFIX, lastSent, told = "MPTVER", 0, false

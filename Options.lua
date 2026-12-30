@@ -64,14 +64,10 @@ local function Build()
     ns.QuickRefresh()
   end)
   Toggle("DBM/BigWigs 경고", 16, -128, function() return db.dbm end, function() db.dbm = not db.dbm end)
-  Number("경고 크기", 16, -158, function() return Pct(db.toastScale or 1.3) end, function(d)
-    db.toastScale = Clamp((db.toastScale or 1.3) + d * 0.1, 0.7, 2.5)
-    ns.Preview()
-  end)
   Number("경고 표시 시간", 16, -188, function() return (db.toastSecs or 6) .. "초" end, function(d)
     db.toastSecs = Clamp((db.toastSecs or 6) + d, 2, 15)
   end)
-  Button("경고 위치 옮기기/저장", 160, 16, -224, function() ns.ToastMove() end)
+  Button("알림 표시 설정 열기", 160, 16, -224, function() Settings.OpenToCategory(ns.alertCategory:GetID()) end)
   Button("미리보기", 90, 180, -224, function() ns.Preview() ns.QuickPreview() end)
 
   Toggle("!keys 명령", 16, -262, function() return K().keysCommand ~= false end, function() K().keysCommand = K().keysCommand == false end)
@@ -107,7 +103,7 @@ local function Build()
   EditBox("시전 완료 문구", -432, "portalMessageSuccess")
 
   Button("위치 초기화 (전체)", 160, 16, -470, function()
-    db.toastPos = { "TOP", "TOP", 0, -100 }
+    db.ui = nil
     db.quickPos = nil
     ns.QuickRefresh()
     ns.keys.reset()

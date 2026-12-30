@@ -55,6 +55,10 @@ local function OpenToast(text)
   toast:SetScale(DB.toastScale or 1.3)
   toast:ClearAllPoints()
   toast:SetPoint(DB.toastPos[1], UIParent, DB.toastPos[2], DB.toastPos[3], DB.toastPos[4])
+  if ns.tl and ns.tl:IsShown() then   -- 타임라인 표시 아래로
+    toast:ClearAllPoints()
+    toast:SetPoint("TOP", ns.tl, "BOTTOM", 0, -4)
+  end
   toast.text:SetText(text)
   toast:SetHeight(toast.text:GetStringHeight() + 16)
   toast:Show()

@@ -1,0 +1,61 @@
+local _, ns = ...
+
+-- 보스가 대상을 잡고 시전하면 "스킬 → 대상자" 를 상단에 표시
+-- 이름은 비밀값일 수 있어 비교/가공 없이 SetFormattedText 로 넘긴다
+local box = CreateFrame("Frame", "MplusTipsTarget", UIParent, "BackdropTemplate")
+box:SetSize(360, 52)
+box:SetFrameStrata("DIALOG")
+box:SetBackdrop(ns.BACKDROP)
+box:SetBackdropColor(0, 0, 0, 0.85)
+box:SetBackdropBorderColor(1, 0.2, 0.2, 1)
+box:Hide()
+local text = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
+text:SetPoint("CENTER")
+text:SetSize(348, 44)
+
+local token, failed = 0, false
+
+local function TankUnit()
+  for _, u in ipairs({ "player", "party1", "party2", "party3", "party4" }) do
+    if UnitGroupRolesAssigned(u) == "TANK" then return u end
+  end
+end
+
+local function Show(unit, channel)
+  local db = ns.S()
+  if not db or not db.dbm or not UnitSpellTargetName then return end
+  local spell
+  if channel then spell = UnitChannelInfo(unit) else spell = UnitCastingInfo(unit) end
+  local target = UnitSpellTargetName(unit)
+  if type(spell) == "nil" or type(target) == "nil" then return end
+  local pos = db.toastPos
+  box:SetScale(db.toastScale or 1.3)
+  box:ClearAllPoints()
+  box:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4] - 180)
+  local tip = ns.TipFor and ns.TipFor(spell) or ""
+  text:SetFormattedText("%s → %s\n%s", spell, target, tip)
+  -- 대상이 탱커면 투명하게 (결과가 비밀값이라 if 로 판단하지 않고 그대로 넘긴다)
+  box:SetAlpha(1)
+  local tank = TankUnit()
+  if tank and UnitIsSpellTarget and box.SetAlphaFromBoolean then
+    box:SetAlphaFromBoolean(UnitIsSpellTarget(unit, tank), 0, 1)
+  end
+  box:Show()
+  token = token + 1
+  local mine = token
+  C_Timer.After(4, function() if token == mine then box:Hide() end end)
+end
+
+local f = CreateFrame("Frame")
+f:RegisterUnitEvent("UNIT_SPELLCAST_START", "boss1", "boss2", "boss3", "boss4")
+f:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_START", "boss1", "boss2", "boss3", "boss4")
+f:SetScript("OnEvent", function(_, ev, unit)
+  -- 대상이 시전 직후에 잡히는 경우가 있어 잠깐 기다린다
+  C_Timer.After(0.1, function()
+    local ok, err = pcall(Show, unit, ev == "UNIT_SPELLCAST_CHANNEL_START")
+    if not ok and not failed then
+      failed = true
+      ns.Print("대상 표시 오류: " .. tostring(err))
+    end
+  end)
+end)

@@ -39,7 +39,7 @@ local function TipFor(name)
   if issecretvalue and issecretvalue(name) then
     if not warned then
       warned = true
-      ns.Print("이 전투에서는 스킬 이름이 비밀값이라 기믹을 연결할 수 없습니다.")
+      ns.Print("스킬 이름이 비밀값입니다. /mptedit 에서 스킬별로 기믹을 적어주세요.")
     end
     return ""
   end
@@ -78,7 +78,7 @@ local function Update()
     local e = list[i]
     if e then
       local info = C_EncounterTimeline.GetEventInfo(e.id)
-      local tip = TipFor(info.spellName):gsub("<(.-)>", "|cffff66cc<%1>|r")
+      local tip = ((ns.MyTip and ns.MyTip(info)) or TipFor(info.spellName)):gsub("<(.-)>", "|cffff66cc<%1>|r")
       r.icon:SetTexture(info.iconFileID)
       r.name:SetText(info.spellName)
       r.tip:SetWidth(width - 12)

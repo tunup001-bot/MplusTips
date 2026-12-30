@@ -1,12 +1,10 @@
 local _, ns = ...
 
 -- 새 버전을 낼 때: TOC 의 Version 과 아래 VERSION, NOTES 를 같이 바꿀 것
-local VERSION = "5.9"
+local VERSION = "6.0"
 local NOTES = [[
-- 보르다자 영혼 흡수, 락툴 정신 파괴 기믹 연결
-- 상단 표시 크기를 줄이고 여백 정리
-- 표시별 크기, 너비, 위치, 경고음 설정 추가
-- 탱커 대상 표시 켜기/끄기 추가
+- 타임라인 스킬 기믹을 게임 안에서 편집 (/mptedit)
+- 기본 타임라인 숨김/보이기 추가
 ]]
 local URL = "https://github.com/tunup001-bot/MplusTips"
 local PREFIX, lastSent, told = "MPTVER", 0, false

@@ -164,6 +164,14 @@ local function Build()
     for _, k in ipairs(KEYS) do local c = ns.Cfg(k[1]) c.x, c.y = 0, k.y end
   end)
   Text("직접 입력: 소리 번호 또는 Interface\\AddOns\\MySounds\\a.ogg 같은 파일 경로", 16, -386, "GameFontDisableSmall")
+  Button("스킬 기믹 편집", 140, 16, -408, function() if ns.OpenEditor then ns.OpenEditor() end end)
+  Text("기본 타임라인 숨김", 190, -408)
+  local h = Button("", 80, 330, -408, function()
+    local db = ns.S()
+    db.hideTimeline = not db.hideTimeline
+    if ns.ApplyTimelineHide then ns.ApplyTimelineHide() end
+  end)
+  refresh[#refresh + 1] = function() h:SetText(ns.S().hideTimeline and "켜짐" or "꺼짐") end
   win:SetScript("OnShow", Update)
   win:SetScript("OnHide", function() if moving then ShowMovers(false) end end)
 end

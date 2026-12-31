@@ -105,9 +105,25 @@ local function Alerts()
     Number("너비", function() return C().width end,
       function(d) C().width = Clamp(C().width + d * 20, 180, 480) end)
     Label("경고음")
-    local s = Button("", 100, 260, y, function()
-      C().sound = (C().sound + 1) % (#ns.SOUNDS + 1)
-      ns.Sound(key)
+    local s
+    s = Button("", 100, 260, y, function()
+      local items = {}
+      local function Add(n, name)
+        items[#items + 1] = {
+          text = name,
+          pick = function() C().sound = n ns.Sound(key) Update() end,
+          play = n > 0 and function()
+            local old = C().sound
+            C().sound = n
+            ns.Sound(key)
+            C().sound = old
+          end or nil,
+        }
+      end
+      for n, snd in ipairs(ns.SOUNDS) do Add(n, snd[1]) end
+      Add(0, "끄기")
+      local cur = C().sound
+      ns.Menu(s, 200, items, cur == 0 and #items or cur)
     end)
     Button("듣기", 50, 364, y, function() ns.Sound(key) end)
     Input(130, 426, function() return C().custom end, function(v) C().custom = v end)
@@ -212,7 +228,7 @@ local function Build()
     v[2]()
   end
   win:SetScript("OnShow", Update)
-  win:SetScript("OnHide", function() ns.HideMovers() end)
+  win:SetScript("OnHide", function() ns.HideMovers() ns.MenuClose() end)
   Select(1)
 end
 

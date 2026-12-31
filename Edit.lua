@@ -199,29 +199,40 @@ local function Build()
     r.pick:SetPoint("LEFT", 474, 0)
     r.pick:SetText("선택")
     r.pick:SetScript("OnClick", function()
-      local s = r.key and seen[r.key]
+      local key = r.key
+      local s = key and seen[key]
       if not s or not s.boss then return end
-      local tips = s.boss.tips
-      r.n = (r.n or 0) % #tips + 1
-      r.box:SetText(tips[r.n][2])
-      r.box:SetCursorPosition(0)
-      Save(r)
+      local items = {}
+      for _, t in ipairs(s.boss.tips) do
+        items[#items + 1] = { text = t[2], pick = function()
+          if r.key ~= key then return end
+          r.box:SetText(t[2])
+          r.box:SetCursorPosition(0)
+          Save(r)
+        end }
+      end
+      ns.Menu(r.pick, 460, items)
     end)
     rows[i] = r
   end
-  -- 왼쪽 클릭 다음, 오른쪽 클릭 이전
-  win.dun = Button("", 260, "TOPLEFT", 14, -28, function(_, btn)
-    dun = (dun + (btn == "RightButton" and -1 or 1)) % (#ns.order + 1)
-    boss, page = 0, 1
-    Refresh()
+  win.dun = Button("", 260, "TOPLEFT", 14, -28, function()
+    local items = {}
+    for i = 0, #ns.order do
+      local d = ns.dungeons[ns.order[i]]
+      items[#items + 1] = { text = d and d.name or "전체",
+        pick = function() dun, boss, page = i, 0, 1 Refresh() end }
+    end
+    ns.Menu(win.dun, 260, items, dun + 1)
   end)
-  win.boss = Button("", 260, "TOPRIGHT", -14, -28, function(_, btn)
-    boss = (boss + (btn == "RightButton" and -1 or 1)) % (#BossList() + 1)
-    page = 1
-    Refresh()
+  win.boss = Button("", 260, "TOPRIGHT", -14, -28, function()
+    local items, bosses = {}, BossList()
+    for i = 0, #bosses do
+      items[#items + 1] = { text = bosses[i] and bosses[i].name or "전체",
+        pick = function() boss, page = i, 1 Refresh() end }
+    end
+    ns.Menu(win.boss, 260, items, boss + 1)
   end)
-  win.dun:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  win.boss:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  win:SetScript("OnHide", ns.MenuClose)
   Button("< 이전", 70, "BOTTOMLEFT", 14, 12, function() page = page - 1 Refresh() end)
   Button("다음 >", 70, "BOTTOMRIGHT", -14, 12, function() page = page + 1 Refresh() end)
   pageText = win:CreateFontString(nil, "OVERLAY", "GameFontNormal")

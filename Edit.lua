@@ -6,6 +6,7 @@ local seen, order = {}, {}
 local encID, encName = 0, "보스전 밖"
 local PER, page = 8, 1
 local win, rows, pageText
+local dun, boss = 0, 0 -- 0 = 전체
 
 local function Secret(v) return issecretvalue and issecretvalue(v) end
 
@@ -75,11 +76,41 @@ local function Keys()
   return list
 end
 
+-- 저장 항목의 라벨 "보스이름 · 12초" 에서 보스 이름을 꺼낸다
+local function BossName(key)
+  local e = seen[key] or Store()[key]
+  local label = e and e.label or ""
+  return (label:match("^(.-) · ") or ""):gsub("%s", "")
+end
+
+local function BossList()
+  local d = ns.dungeons[ns.order[dun]]
+  return d and d.bosses or {}
+end
+
+local function Filtered()
+  local all = Keys()
+  if dun == 0 then return all end
+  local want = {}
+  local bosses = BossList()
+  for i, b in ipairs(bosses) do
+    if boss == 0 or boss == i then want[b.name:gsub("%s", "")] = true end
+  end
+  local list = {}
+  for _, k in ipairs(all) do
+    if want[BossName(k)] then list[#list + 1] = k end
+  end
+  return list
+end
+
 function Refresh()
-  local list = Keys()
+  local d, b = ns.dungeons[ns.order[dun]], BossList()[boss]
+  win.dun:SetText("던전: " .. (d and d.name or "전체"))
+  win.boss:SetText("보스: " .. (b and b.name or "전체"))
+  local list = Filtered()
   local max = math.max(1, math.ceil(#list / PER))
   page = math.min(math.max(page, 1), max)
-  pageText:SetText(#list == 0 and "보스를 한 번 잡으면 스킬이 여기에 쌓입니다" or (page .. " / " .. max))
+  pageText:SetText(#list == 0 and (dun == 0 and "보스를 한 번 잡으면 스킬이 여기에 쌓입니다" or "저장된 스킬이 없습니다") or (page .. " / " .. max))
   for i, r in ipairs(rows) do
     local key = list[(page - 1) * PER + i]
     r.key = key
@@ -129,7 +160,7 @@ end
 
 local function Build()
   win = CreateFrame("Frame", "MplusTipsEdit", UIParent, "BasicFrameTemplateWithInset")
-  win:SetSize(560, 420)
+  win:SetSize(560, 450)
   win:SetPoint("CENTER")
   win:SetFrameStrata("DIALOG")
   win:SetMovable(true)
@@ -145,7 +176,7 @@ local function Build()
   for i = 1, PER do
     local r = CreateFrame("Frame", nil, win)
     r:SetSize(536, 40)
-    r:SetPoint("TOPLEFT", 12, -30 - (i - 1) * 43)
+    r:SetPoint("TOPLEFT", 12, -58 - (i - 1) * 43)
     r.icon = r:CreateTexture(nil, "ARTWORK")
     r.icon:SetSize(30, 30)
     r.icon:SetPoint("LEFT", 2, 0)
@@ -178,6 +209,19 @@ local function Build()
     end)
     rows[i] = r
   end
+  -- 왼쪽 클릭 다음, 오른쪽 클릭 이전
+  win.dun = Button("", 260, "TOPLEFT", 14, -28, function(_, btn)
+    dun = (dun + (btn == "RightButton" and -1 or 1)) % (#ns.order + 1)
+    boss, page = 0, 1
+    Refresh()
+  end)
+  win.boss = Button("", 260, "TOPRIGHT", -14, -28, function(_, btn)
+    boss = (boss + (btn == "RightButton" and -1 or 1)) % (#BossList() + 1)
+    page = 1
+    Refresh()
+  end)
+  win.dun:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  win.boss:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   Button("< 이전", 70, "BOTTOMLEFT", 14, 12, function() page = page - 1 Refresh() end)
   Button("다음 >", 70, "BOTTOMRIGHT", -14, 12, function() page = page + 1 Refresh() end)
   pageText = win:CreateFontString(nil, "OVERLAY", "GameFontNormal")

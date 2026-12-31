@@ -27,7 +27,10 @@ text:SetSpacing(4)
 function ns.BossPanel(boss)
   ns.curBoss = boss
   local db = ns.S()
-  if not boss or not db or not db.dbm then box:Hide() return end
+  if not boss or not db or not db.dbm or db.panelOff then box:Hide() return end
+  local font, _, flags = GameFontHighlight:GetFont()
+  text:SetFont(font, db.panelFont or 12, flags)
+  box:SetBackdropColor(0, 0, 0, db.panelAlpha or 0.8)
   local lines = { "|cffffd100" .. boss.name .. "|r" }
   for _, t in ipairs(boss.tips) do
     lines[#lines + 1] = "- " .. t[2]:gsub("<(.-)>", "|cffff66cc<%1>|r")
@@ -40,3 +43,6 @@ function ns.BossPanel(boss)
   else box:SetPoint("RIGHT", UIParent, "RIGHT", -60, 120) end
   box:Show()
 end
+
+-- 설정을 바꾸면 떠 있는 창도 바로 반영
+function ns.RefreshPanel() ns.BossPanel(ns.curBoss) end

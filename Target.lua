@@ -26,7 +26,7 @@ end
 
 local function Show(unit, channel)
   local db = ns.S()
-  if not db or not db.dbm or not UnitSpellTargetName then return end
+  if not db or not db.dbm or db.targetOff or not UnitSpellTargetName then return end
   local spell
   if channel then spell = UnitChannelInfo(unit) else spell = UnitCastingInfo(unit) end
   local target = UnitSpellTargetName(unit)

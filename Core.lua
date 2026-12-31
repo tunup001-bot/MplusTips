@@ -64,7 +64,7 @@ local function OpenToast(text)
 end
 
 local function ShowToast(t, icon)
-  if toast.moving then return end
+  if toast.moving or DB.warnOff then return end
   local text = t[2]:gsub("<(.-)>", "|cffff66cc<%1>|r")
   if icon then text = "|T" .. icon .. ":16|t " .. text end
   OpenToast(text)

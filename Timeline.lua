@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- 블리자드 기본 보스 타임라인의 스킬을 시전 직전에 상단에 표시
 -- 이름/아이콘은 비밀값일 수 있어 비교하지 않고 화면에 그대로 넘긴다
-local LEAD, ROWS = 5, 3
+local ROWS = 3
 local played = {}
 
 local box = CreateFrame("Frame", "MplusTipsTimeline", UIParent)
@@ -55,7 +55,7 @@ end
 ns.TipFor = TipFor
 
 local function Collect()
-  local list = {}
+  local list, LEAD = {}, ns.S().lead or 5
   for _, id in ipairs(C_EncounterTimeline.GetEventList()) do
     local state = C_EncounterTimeline.GetEventState(id)
     local rem = C_EncounterTimeline.GetEventTimeRemaining(id)
@@ -70,7 +70,7 @@ end
 
 local function Update()
   local db = ns.S()
-  if not db or not db.dbm then box:Hide() return end
+  if not db or not db.dbm or db.lineOff then box:Hide() return end
   local list = Collect()
   if #list == 0 then box:Hide() wipe(played) return end
   ns.Place("line", box)
@@ -94,6 +94,7 @@ local function Update()
       if not played[e.id] then
         played[e.id] = true
         ns.Sound("line")
+        if db.tts and tip ~= "" then ns.Speak(tip) end
       end
     else
       r:Hide()

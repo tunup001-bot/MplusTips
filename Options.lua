@@ -162,6 +162,35 @@ local function Teleport()
   end
 end
 
+local function Extra()
+  local db = ns.S()
+  local function Flag(text, key, after)
+    Toggle(text, function() return not db[key] end, function()
+      db[key] = not db[key]
+      if after then after() end
+    end)
+  end
+  Header("알림 종류별 켜기")
+  Flag("타임라인 스킬", "lineOff")
+  Flag("대상자 표시", "targetOff")
+  Flag("경고 문구", "warnOff")
+  Flag("보스 기믹 창", "panelOff", ns.RefreshPanel)
+  Header("타임라인 / 음성")
+  Number("시전 몇 초 전 표시", function() return (db.lead or 5) .. "초" end,
+    function(d) db.lead = Clamp((db.lead or 5) + d, 3, 10) end)
+  Toggle("기믹 음성 읽기", function() return db.tts end, function() db.tts = not db.tts end)
+  Button("음성 테스트", 100, 260, y, function()
+    if not ns.Speak("바닥 외곽에 깔기") then ns.Print("이 클라이언트에서는 음성을 쓸 수 없습니다.") end
+  end)
+  y = y - 26
+  Header("보스 기믹 창 / 미니맵")
+  Number("글자 크기", function() return db.panelFont or 12 end,
+    function(d) db.panelFont = Clamp((db.panelFont or 12) + d, 9, 20) ns.RefreshPanel() end)
+  Number("배경 진하기", function() return Pct(db.panelAlpha or 0.8) end,
+    function(d) db.panelAlpha = Clamp((db.panelAlpha or 0.8) + d * 0.1, 0, 1) ns.RefreshPanel() end)
+  Flag("미니맵 버튼", "minimapOff", ns.MinimapRefresh)
+end
+
 local function Select(n)
   for i, p in ipairs(pages) do
     p:SetShown(i == n)
@@ -174,7 +203,7 @@ local function Build()
   win = CreateFrame("Frame", "MplusTipsOptions")
   win:Hide()
   Text("MplusTips 설정", 16, -14, "GameFontNormalLarge", win)
-  for i, v in ipairs({ { "일반", General }, { "상단 알림", Alerts }, { "쐐기돌", Keys }, { "순간이동", Teleport } }) do
+  for i, v in ipairs({ { "일반", General }, { "상단 알림", Alerts }, { "쐐기돌", Keys }, { "순간이동", Teleport }, { "화면·음성", Extra } }) do
     tabs[i] = Button(v[1], 110, 16 + (i - 1) * 114, -40, function() Select(i) end, win)
     page = CreateFrame("Frame", nil, win)
     page:SetPoint("TOPLEFT", 0, -68)

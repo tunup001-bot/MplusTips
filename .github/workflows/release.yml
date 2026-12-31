@@ -1,0 +1,23 @@
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: [MplusTips.toc, .github/workflows/release.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(sed -n 's/^## Version: *\([0-9.]*\).*/\1/p' MplusTips.toc)
+          gh release view "v$v" >/dev/null 2>&1 && exit 0
+          mkdir MplusTips
+          cp *.lua *.toc *.xml MplusTips/
+          zip -r "MplusTips-$v.zip" MplusTips
+          awk '/^local NOTES = \[\[/{f=1;next} /^\]\]/{f=0} f' Update.lua | tr -d '\r' > notes.txt
+          gh release create "v$v" "MplusTips-$v.zip" --title "v$v" --notes-file notes.txt --target "$GITHUB_SHA"

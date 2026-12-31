@@ -1,114 +1,190 @@
 local _, ns = ...
-local win, category, rows = nil, nil, {}
 
-local function Pct(v) return math.floor(v * 100 + 0.5) .. "%" end
+-- 설정창 하나에 탭 4개
+local win, category, page, y
+local pages, tabs, rows = {}, {}, {}
+
 local function Clamp(v, a, b) return math.max(a, math.min(b, v)) end
+local function Pct(v) return math.floor(v * 100 + 0.5) .. "%" end
+local function OnOff(v) return v and "|cff40ff40켜짐|r" or "|cff999999꺼짐|r" end
+local function K() local db = ns.S() db.keys = db.keys or {} return db.keys end
 local function Update() for _, r in ipairs(rows) do r() end end
-local function K() return ns.S().keys or {} end
 
-local function Button(text, w, x, y, fn)
-  local b = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
-  b:SetSize(w, 24)
-  b:SetPoint("TOPLEFT", x, y)
-  b:SetText(text)
-  b:SetScript("OnClick", function() fn() Update() end)
-  return b
-end
-
-local function Text(text, x, y, font)
-  local l = win:CreateFontString(nil, "OVERLAY", font or "GameFontHighlight")
-  l:SetPoint("TOPLEFT", x, y - 5)
+local function Text(text, x, dy, font, parent)
+  local l = (parent or page):CreateFontString(nil, "OVERLAY", font or "GameFontHighlight")
+  l:SetPoint("TOPLEFT", x, dy)
   l:SetText(text)
   return l
 end
 
-local function Toggle(text, x, y, get, fn)
-  Text(text, x, y)
-  local b = Button("", 80, x + 170, y, fn)
-  rows[#rows + 1] = function() b:SetText(get() and "켜짐" or "꺼짐") end
+local function Button(text, w, x, dy, fn, parent)
+  local b = CreateFrame("Button", nil, parent or page, "UIPanelButtonTemplate")
+  b:SetSize(w, 22)
+  b:SetPoint("TOPLEFT", x, dy)
+  b:SetText(text)
+  b:SetScript("OnClick", function() fn() Update() ns.RefreshMovers() end)
+  return b
 end
 
-local function Number(text, x, y, get, fn)
-  Text(text, x, y)
-  Button("-", 26, x + 150, y, function() fn(-1) end)
-  local v = win:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  v:SetPoint("TOP", win, "TOPLEFT", x + 210, y - 5)
-  Button("+", 26, x + 244, y, function() fn(1) end)
+-- 제목 + 가로줄
+local function Header(text)
+  y = y - 8
+  Text(text, 16, y, "GameFontNormal")
+  local line = page:CreateTexture(nil, "ARTWORK")
+  line:SetColorTexture(1, 0.82, 0, 0.35)
+  line:SetSize(540, 1)
+  line:SetPoint("TOPLEFT", 16, y - 16)
+  y = y - 24
+end
+
+-- 왼쪽 이름, 오른쪽 조작 (한 줄)
+local function Label(text) Text(text, 24, y - 5) end
+
+local function Toggle(text, get, fn)
+  Label(text)
+  local b = Button("", 100, 260, y, fn)
+  rows[#rows + 1] = function() b:SetText(OnOff(get())) end
+  y = y - 26
+end
+
+local function Number(text, get, fn)
+  Label(text)
+  Button("-", 26, 260, y, function() fn(-1) end)
+  local v = page:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  v:SetPoint("TOP", page, "TOPLEFT", 310, y - 5)
+  Button("+", 26, 334, y, function() fn(1) end)
   rows[#rows + 1] = function() v:SetText(get()) end
+  y = y - 26
 end
 
-local function KeyToggle(text, y, key)
-  Toggle(text, 320, y, function() return K()[key] end, function() K()[key] = not K()[key] end)
-end
-
-local function EditBox(text, y, key)
-  Text(text, 16, y)
-  local e = CreateFrame("EditBox", nil, win, "InputBoxTemplate")
-  e:SetSize(380, 20)
-  e:SetPoint("TOPLEFT", 200, y - 2)
+local function Input(w, x, get, set)
+  local e = CreateFrame("EditBox", nil, page, "InputBoxTemplate")
+  e:SetSize(w, 20)
+  e:SetPoint("TOPLEFT", x, y - 1)
   e:SetAutoFocus(false)
-  e:SetScript("OnTextChanged", function(self, user) if user then K()[key] = self:GetText() end end)
-  rows[#rows + 1] = function() if not e:HasFocus() then e:SetText(K()[key] or "") e:SetCursorPosition(0) end end
+  e:SetScript("OnTextChanged", function(self, user) if user then set(self:GetText()) end end)
+  rows[#rows + 1] = function() if not e:HasFocus() then e:SetText(get() or "") e:SetCursorPosition(0) end end
 end
 
-local function Build()
+local function General()
   local db = ns.S()
-  win = CreateFrame("Frame", "MplusTipsOptions")
-  win:Hide()
-  Text("MplusTips 설정", 16, -10, "GameFontNormalLarge")
-
-  Text("전송 버튼 / 보스 경고", 16, -44, "GameFontNormal")
-  Toggle("전송 버튼 창", 16, -68, function() return ns.QuickShown() end, function() ns.cmds.bar() end)
-  Number("버튼 창 크기", 16, -98, function() return Pct(db.quickScale or 1) end, function(d)
+  Header("보스 알림")
+  Toggle("보스 경고 / 기믹 창", function() return db.dbm end, function() db.dbm = not db.dbm end)
+  Number("경고 표시 시간", function() return (db.toastSecs or 6) .. "초" end,
+    function(d) db.toastSecs = Clamp((db.toastSecs or 6) + d, 2, 15) end)
+  Toggle("탱커 대상도 표시", function() return db.showTankTarget end,
+    function() db.showTankTarget = not db.showTankTarget end)
+  Toggle("기본 타임라인 숨김", function() return db.hideTimeline end, function()
+    db.hideTimeline = not db.hideTimeline
+    if ns.ApplyTimelineHide then ns.ApplyTimelineHide() end
+  end)
+  Header("파티 채팅 전송 버튼")
+  Toggle("전송 버튼 창", function() return ns.QuickShown() end, function() ns.cmds.bar() end)
+  Number("버튼 창 크기", function() return Pct(db.quickScale or 1) end, function(d)
     db.quickScale = Clamp((db.quickScale or 1) + d * 0.1, 0.6, 2)
     ns.QuickRefresh()
   end)
-  Toggle("DBM/BigWigs 경고", 16, -128, function() return db.dbm end, function() db.dbm = not db.dbm end)
-  Number("경고 표시 시간", 16, -188, function() return (db.toastSecs or 6) .. "초" end, function(d)
-    db.toastSecs = Clamp((db.toastSecs or 6) + d, 2, 15)
-  end)
-  Button("알림 표시 설정 열기", 160, 16, -224, function() Settings.OpenToCategory(ns.alertCategory:GetID()) end)
-  Button("미리보기", 90, 180, -224, function() ns.Preview() ns.QuickPreview() end)
-
-  Toggle("!keys 명령", 16, -262, function() return K().keysCommand ~= false end, function() K().keysCommand = K().keysCommand == false end)
-  Toggle("파티원 !keys에도 응답", 16, -292, function() return K().keysForOthers end, function() K().keysForOthers = not K().keysForOthers end)
-
-  Text("파티 쐐기돌 목록", 320, -44, "GameFontNormal")
-  Toggle("목록 표시", 320, -68, function() return not K().off end, function() K().off = not K().off ns.keys.apply() end)
-  Toggle("목록 위치 잠금", 320, -98, function() return K().locked end, function() K().locked = not K().locked ns.keys.apply() end)
-  Number("아이콘 크기", 320, -128, function() return K().iconSize or 28 end, function(d)
-    K().iconSize = Clamp((K().iconSize or 28) + d * 2, 16, 48)
-    ns.keys.apply()
-  end)
-  Number("글꼴 크기", 320, -158, function() return K().fontSize or 12 end, function(d)
-    K().fontSize = Clamp((K().fontSize or 12) + d, 8, 24)
-    ns.keys.apply()
-  end)
-  KeyToggle("쐐기돌 자동 삽입", -188, "autoSlotKeystone")
-  KeyToggle("키 교체 알림", -218, "autoAnnounceReroll")
-  KeyToggle("순간이동 파티 알림", -248, "enableTeleportAnnounce")
-  Toggle("  시전 시작 때", 320, -278, function() return K().announceOnStart end, function()
-    K().announceOnStart = not K().announceOnStart
-    if not K().announceOnStart then K().announceOnSuccess = true end
-  end)
-  Toggle("  시전 완료 때", 320, -308, function() return K().announceOnSuccess end, function()
-    K().announceOnSuccess = not K().announceOnSuccess
-    if not K().announceOnSuccess then K().announceOnStart = true end
-  end)
-  Button("목록 미리보기", 120, 320, -342, function() ns.keys.preview() end)
-  Button("길드/친구 창", 120, 444, -342, function() ns.keys.window() end)
-
-  Text("순간이동 알림 문구  ([spell] [dungeon], 비우면 기본 문구)", 16, -382, "GameFontNormal")
-  EditBox("시전 시작 문구", -406, "portalMessageStart")
-  EditBox("시전 완료 문구", -432, "portalMessageSuccess")
-
-  Button("위치 초기화 (전체)", 160, 16, -470, function()
-    db.ui = nil
-    db.quickPos = nil
+  Header("도구")
+  Button("스킬 기믹 편집", 130, 24, y, function() ns.OpenEditor() end)
+  Button("미리보기", 130, 160, y, function() ns.Preview() ns.QuickPreview() end)
+  Button("위치 옮기기/저장", 130, 296, y, function() ns.ToastMove() end)
+  Button("위치 초기화", 130, 432, y, function()
+    db.ui, db.quickPos, db.bossPos = nil, nil, nil
     ns.QuickRefresh()
     ns.keys.reset()
   end)
+end
+
+local function Alerts()
+  for _, k in ipairs(ns.KEYS) do
+    local key = k[1]
+    local function C() return ns.Cfg(key) end
+    Header(k[2])
+    Number("크기", function() return Pct(C().scale) end,
+      function(d) C().scale = Clamp(C().scale + d * 0.1, 0.5, 2) end)
+    Number("너비", function() return C().width end,
+      function(d) C().width = Clamp(C().width + d * 20, 180, 480) end)
+    Label("경고음")
+    local s = Button("", 100, 260, y, function()
+      C().sound = (C().sound + 1) % (#ns.SOUNDS + 1)
+      ns.Sound(key)
+    end)
+    Button("듣기", 50, 364, y, function() ns.Sound(key) end)
+    Input(130, 426, function() return C().custom end, function(v) C().custom = v end)
+    rows[#rows + 1] = function()
+      local snd = ns.SOUNDS[C().sound]
+      s:SetText(snd and snd[1] or "끄기")
+    end
+    y = y - 26
+  end
+  Text("오른쪽 칸: '직접 입력'일 때 소리 번호 또는 파일 경로", 24, y - 6, "GameFontDisableSmall")
+end
+
+local function Keys()
+  Header("파티 쐐기돌 목록")
+  Toggle("목록 표시", function() return not K().off end, function() K().off = not K().off ns.keys.apply() end)
+  Toggle("목록 위치 잠금", function() return K().locked end, function() K().locked = not K().locked ns.keys.apply() end)
+  Number("아이콘 크기", function() return K().iconSize or 28 end,
+    function(d) K().iconSize = Clamp((K().iconSize or 28) + d * 2, 16, 48) ns.keys.apply() end)
+  Number("글꼴 크기", function() return K().fontSize or 12 end,
+    function(d) K().fontSize = Clamp((K().fontSize or 12) + d, 8, 24) ns.keys.apply() end)
+  Header("쐐기돌")
+  Toggle("쐐기돌 자동 삽입", function() return K().autoSlotKeystone end,
+    function() K().autoSlotKeystone = not K().autoSlotKeystone end)
+  Toggle("키 교체 알림", function() return K().autoAnnounceReroll end,
+    function() K().autoAnnounceReroll = not K().autoAnnounceReroll end)
+  Toggle("!keys 명령", function() return K().keysCommand ~= false end,
+    function() K().keysCommand = K().keysCommand == false end)
+  Toggle("파티원 !keys에도 응답", function() return K().keysForOthers end,
+    function() K().keysForOthers = not K().keysForOthers end)
+  y = y - 8
+  Button("목록 미리보기", 130, 24, y, function() ns.keys.preview() end)
+  Button("길드/친구 창", 130, 160, y, function() ns.keys.window() end)
+end
+
+local function Teleport()
+  Header("순간이동 파티 알림")
+  Toggle("알림 사용", function() return K().enableTeleportAnnounce end,
+    function() K().enableTeleportAnnounce = not K().enableTeleportAnnounce end)
+  Toggle("시전 시작 때", function() return K().announceOnStart end, function()
+    K().announceOnStart = not K().announceOnStart
+    if not K().announceOnStart then K().announceOnSuccess = true end
+  end)
+  Toggle("시전 완료 때", function() return K().announceOnSuccess end, function()
+    K().announceOnSuccess = not K().announceOnSuccess
+    if not K().announceOnSuccess then K().announceOnStart = true end
+  end)
+  Header("알림 문구  ([spell] [dungeon], 비우면 기본 문구)")
+  for _, v in ipairs({ { "시전 시작 문구", "portalMessageStart" }, { "시전 완료 문구", "portalMessageSuccess" } }) do
+    Label(v[1])
+    Input(390, 160, function() return K()[v[2]] end, function(t) K()[v[2]] = t end)
+    y = y - 28
+  end
+end
+
+local function Select(n)
+  for i, p in ipairs(pages) do
+    p:SetShown(i == n)
+    if i == n then tabs[i]:LockHighlight() else tabs[i]:UnlockHighlight() end
+  end
+  Update()
+end
+
+local function Build()
+  win = CreateFrame("Frame", "MplusTipsOptions")
+  win:Hide()
+  Text("MplusTips 설정", 16, -14, "GameFontNormalLarge", win)
+  for i, v in ipairs({ { "일반", General }, { "상단 알림", Alerts }, { "쐐기돌", Keys }, { "순간이동", Teleport } }) do
+    tabs[i] = Button(v[1], 110, 16 + (i - 1) * 114, -40, function() Select(i) end, win)
+    page = CreateFrame("Frame", nil, win)
+    page:SetPoint("TOPLEFT", 0, -68)
+    page:SetPoint("BOTTOMRIGHT", 0, 0)
+    pages[i], y = page, 0
+    v[2]()
+  end
   win:SetScript("OnShow", Update)
+  win:SetScript("OnHide", function() ns.HideMovers() end)
+  Select(1)
 end
 
 -- 게임 설정 > 애드온 목록에 등록

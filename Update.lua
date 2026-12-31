@@ -1,10 +1,9 @@
 local _, ns = ...
 
 -- 새 버전을 낼 때: TOC 의 Version 과 아래 VERSION, NOTES 를 같이 바꿀 것
-local VERSION = "6.2"
+local VERSION = "6.4"
 local NOTES = [[
-- 설정창을 하나로 합치고 탭 4개로 정리
-- 보스전 기믹 창, /mptedit "선택" 버튼 추가
+- 보스 타이머 기믹을 기본으로 포함 (입력 없이 표시)
 ]]
 local URL = "https://github.com/tunup001-bot/MplusTips"
 local PREFIX, lastSent, told = "MPTVER", 0, false

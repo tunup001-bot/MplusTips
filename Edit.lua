@@ -36,11 +36,13 @@ end
 function ns.MyTip(info)
   local store, key = Store(), KeyOf(info)
   local t = key and store[key]
-  -- 6.0 에서 저장한 것 (첫 시전은 보스 번호 0 으로 저장돼 있었음)
-  if not t and not Secret(info.duration) and type(info.duration) == "number" then
-    t = store[string.format("d:%d:%.1f", encID, info.duration)]
-      or store[string.format("d:0:%.1f", info.duration)]
-  end
+  if t then return t.tip end
+  if Secret(info.duration) or type(info.duration) ~= "number" then return end
+  local dkey = string.format("d:%d:%.1f", encID, info.duration)
+  if store[dkey] then return store[dkey].tip end
+  if ns.DEFAULT_TIPS[dkey] then return ns.DEFAULT_TIPS[dkey] end
+  -- 6.0 에서는 첫 시전이 보스 번호 0 으로 저장돼 있었음
+  t = store[string.format("d:0:%.1f", info.duration)]
   return t and t.tip
 end
 
@@ -94,7 +96,7 @@ function Refresh()
         r.name:SetText(t.name or "저장된 스킬")
         r.label:SetText(t.label or "")
       end
-      r.box:SetText(t and t.tip or "")
+      r.box:SetText(t and t.tip or ns.DEFAULT_TIPS[key] or "")
       r.box:SetCursorPosition(0)
       r:Show()
     else

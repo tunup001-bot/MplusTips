@@ -46,7 +46,8 @@ local function TipFor(name)
   if type(name) ~= "string" then return "" end
   local n = name:gsub("%s", "")
   for _, e in ipairs(ns.skillIdx or {}) do
-    if n:find((e.key:gsub("%s", "")), 1, true) then return e.t[2] end
+    e.n = e.n or e.key:gsub("%s", "")
+    if n:find(e.n, 1, true) then return e.t[2] end
   end
   return ""
 end

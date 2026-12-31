@@ -9,7 +9,7 @@ local SV = {}   -- MplusTipsDB.keys
     L.PORTAL_PREFIX = ": 순간이동"
     L.CLICK_TO_PORT = "클릭하여 순간이동"
     L.NOT_LEARNED = "순간이동 불가: 주문을 배우지 않았습니다."
-    L.CD_REMAINING = "재사용 대기시간: %s"
+    L.CD_REMAINING = "재사용 대기시간 (%02d:%02d)"
     L.SETTINGS_TITLE = "파티 쐐기돌 설정"
     L.LOCK_FRAME = "프레임 잠금"
     L.ICON_SIZE = "아이콘 크기"
@@ -633,8 +633,8 @@ EventFrame:RegisterEvent("CHALLENGE_MODE_COMPLETED")
 EventFrame:RegisterEvent("CHALLENGE_MODE_RESET")
 EventFrame:RegisterEvent("PLAYER_REGEN_ENABLED") 
 EventFrame:RegisterEvent("BAG_UPDATE_DELAYED") 
-EventFrame:RegisterEvent("UNIT_SPELLCAST_START")
-EventFrame:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+EventFrame:RegisterUnitEvent("UNIT_SPELLCAST_START", "player")
+EventFrame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 EventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 EventFrame:RegisterEvent("CHALLENGE_MODE_KEYSTONE_RECEPTABLE_OPEN")
 
@@ -745,9 +745,12 @@ EventFrame:SetScript("OnEvent", function(self, event, ...)
                 end
             elseif msgType == "Request" then
                 UpdateMyKeystone()
-                if channel == "PARTY" then
+                -- 애드온이 없는 파티원의 돌만 대신 전달 (10초에 한 번)
+                if channel == "PARTY" and GetTime() - (KGL.lastSync or 0) > 10 then
+                    KGL.lastSync = GetTime()
                     for name, data in pairs(KGL.PartyData) do
-                        if name ~= UnitName("player") then
+                        local raw = KGL.Raw and KGL.Raw[name]
+                        if name ~= UnitName("player") and raw and raw.source ~= "KGL" then
                             local syncMsg = string.format("KSGL:Sync:%s:%d:%d", name, data.mapID, data.level)
                             C_ChatInfo.SendAddonMessage(KGL.Prefix, syncMsg, "PARTY")
                         end

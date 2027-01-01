@@ -46,3 +46,24 @@ end
 
 -- 설정을 바꾸면 떠 있는 창도 바로 반영
 function ns.RefreshPanel() ns.BossPanel(ns.curBoss) end
+
+-- /mptboss 벡사무스 : 던전 밖에서 보스 기믹 창 확인 (다시 입력하면 닫힘)
+SLASH_MPTBOSS1 = "/mptboss"
+SlashCmdList.MPTBOSS = function(msg)
+  if box:IsShown() then ns.BossPanel(nil) return end
+  local want = strtrim(msg or ""):lower()
+  if want == "" then want = "벡사무스" end
+  local db = ns.S()
+  if not db.dbm or db.panelOff then
+    ns.Print("설정에서 '보스 경고 / 기믹 창' 또는 '보스 기믹 창'이 꺼져 있습니다.")
+    return
+  end
+  for _, d in pairs(ns.dungeons) do
+    for _, b in ipairs(d.bosses) do
+      for _, m in ipairs(b.match) do
+        if m:lower():find(want, 1, true) then ns.BossPanel(b) return end
+      end
+    end
+  end
+  ns.Print("보스를 찾지 못했습니다: " .. want)
+end

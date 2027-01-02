@@ -92,7 +92,14 @@ local function General()
   end)
   Header("도구")
   Button("스킬 기믹 편집", 130, 24, y, function() ns.OpenEditor() end)
-  Button("미리보기", 130, 160, y, function() ns.Preview() ns.QuickPreview() end)
+  local pv
+  pv = Button("미리보기", 130, 160, y, function() ns.SetPreview(not ns.previewing) end)
+  function ns.SetPreview(on)
+    ns.previewing = on
+    pv.sel:SetShown(on)
+    if on then ns.Preview() ns.QuickPreview()
+    else ns.HidePreview() ns.QuickPreviewOff() end
+  end
   Button("위치 옮기기/저장", 130, 296, y, function() ns.ToastMove() end)
   Button("위치 초기화", 130, 432, y, function()
     db.ui, db.quickPos, db.bossPos = nil, nil, nil
@@ -266,7 +273,7 @@ local function Build()
     page:SetHeight(-y + 40)
   end
   win:SetScript("OnShow", Update)
-  win:SetScript("OnHide", function() ns.HideMovers() ns.MenuClose() end)
+  win:SetScript("OnHide", function() if ns.previewing then ns.SetPreview(false) end ns.HideMovers() ns.MenuClose() end)
   Select(1)
 end
 

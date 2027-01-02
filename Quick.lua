@@ -138,6 +138,10 @@ ns.QuickPreview = function()
   end
 end
 
+ns.QuickPreviewOff = function()
+  if cur then cur.test = false Refresh() end
+end
+
 ns.cmds.bar = function()
   local db = ns.S()
   if closed then closed, db.quickOff = false, false else db.quickOff = not db.quickOff end

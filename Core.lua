@@ -427,6 +427,10 @@ function ns.ToastMove()
   if toast.moving then OpenToast("드래그해서 옮긴 뒤 버튼을 다시 누르세요") else toast:Hide() end
 end
 
+function ns.HidePreview()
+  if not toast.moving then toast:Hide() end
+end
+
 function ns.Preview()
   if toast.moving then OpenToast("드래그해서 옮긴 뒤 버튼을 다시 누르세요")
   else ShowToast({ "A", "<마력 폭탄> 대상자는 외곽에서 해제 받기" }) end

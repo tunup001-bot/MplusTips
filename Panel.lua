@@ -31,7 +31,7 @@ function ns.BossPanel(boss)
   if not boss or not db or not db.dbm or db.panelOff then box:Hide() return end
   local font, _, flags = GameFontHighlight:GetFont()
   text:SetFont(font, db.panelFont or 12, flags)
-  box:SetBackdropColor(0, 0, 0, db.panelAlpha or 0.8)
+  box:SetBackdropColor(0, 0, 0, ns.Alpha())
   local lines = { "|cffffd100" .. boss.name .. "|r" }
   for _, t in ipairs(boss.tips) do
     lines[#lines + 1] = "- " .. t[2]:gsub("<(.-)>", "|cffff66cc<%1>|r")

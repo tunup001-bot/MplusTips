@@ -111,7 +111,7 @@ end
 local function Alerts()
   Header("공통 모양")
   Number("배경 진하기", function() return Pct(ns.Alpha()) end,
-    function(d) ns.S().bgAlpha = Clamp(ns.Alpha() + d * 0.1, 0, 1) ns.RefreshMovers() end)
+    function(d) ns.S().bgAlpha = Clamp(ns.Alpha() + d * 0.1, 0, 1) ns.RefreshMovers() ns.RefreshPanel() end)
   Number("글자 두께", function() return ({ [0] = "보통", "굵게", "더 굵게" })[ns.S().bold or 1] end,
     function(d) ns.S().bold = Clamp((ns.S().bold or 1) + d, 0, 2) ns.RefreshMovers() end)
   for _, k in ipairs(ns.KEYS) do
@@ -212,8 +212,6 @@ local function Extra()
   end)
   Number("글자 크기", function() return db.panelFont or 12 end,
     function(d) db.panelFont = Clamp((db.panelFont or 12) + d, 9, 20) ns.RefreshPanel() end)
-  Number("배경 진하기", function() return Pct(db.panelAlpha or 0.8) end,
-    function(d) db.panelAlpha = Clamp((db.panelAlpha or 0.8) + d * 0.1, 0, 1) ns.RefreshPanel() end)
   Header("음성")
   Toggle("기믹 음성 읽기", function() return db.tts end, function() db.tts = not db.tts end)
   Button("음성 테스트", 100, 260, y, function()

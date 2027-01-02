@@ -1,11 +1,10 @@
 local _, ns = ...
 
 -- 새 버전을 낼 때: TOC 의 Version 과 아래 VERSION, NOTES 를 같이 바꿀 것
-local VERSION = "7.5"
+local VERSION = "7.6"
 local NOTES = [[
-- 노란 테두리 제거
-- 스킬 아이콘 툴팁 추가
-- 경고음 교체
+- 배경 진하기 설정을 하나로 합침
+- 노란 테두리 제거, 스킬 툴팁 추가, 경고음 교체
 ]]
 local URL = "https://github.com/tunup001-bot/MplusTips"
 local PREFIX, lastSent, told = "MPTVER", 0, false

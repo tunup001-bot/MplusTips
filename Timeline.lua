@@ -18,18 +18,19 @@ for i = 1, ROWS do
   r:SetBackdropColor(0, 0, 0, 0.8)
   r:SetBackdropBorderColor(1, 0.82, 0, 1)
   r.icon = r:CreateTexture(nil, "ARTWORK")
-  r.icon:SetSize(18, 18)
-  r.icon:SetPoint("TOPLEFT", 3, -3)
-  r.time = r:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  r.time:SetPoint("TOPRIGHT", -6, -6)
+  r.icon:SetSize(30, 30)
+  r.icon:SetPoint("LEFT", 3, 0)
+  -- 남은 초는 아이콘 위에 크게
+  r.time = r:CreateFontString(nil, "OVERLAY")
+  r.time:SetFont(STANDARD_TEXT_FONT, 20, "THICKOUTLINE")
+  r.time:SetPoint("CENTER", r.icon, "CENTER", 0, 0)
   r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  r.name:SetPoint("TOPLEFT", 26, -6)
-  r.name:SetPoint("RIGHT", -24, 0)
   r.name:SetHeight(12)
   r.name:SetJustifyH("LEFT")
+  r.name:SetWordWrap(false)
   r.tip = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  r.tip:SetPoint("TOPLEFT", 6, -24)
   r.tip:SetJustifyH("LEFT")
+  r.tip:SetSpacing(2)
   rows[i] = r
 end
 
@@ -74,18 +75,45 @@ local function Update()
   local list = Collect()
   if #list == 0 then box:Hide() wipe(played) return end
   ns.Place("line", box)
-  local width, y = ns.Cfg("line").width, 0
+  -- 내용 길이에 맞춰 폭을 정한다 (설정의 '너비'는 최대 폭)
+  local max, width = ns.Cfg("line").width, 150
   for i, r in ipairs(rows) do
     local e = list[i]
     if e then
       local info = C_EncounterTimeline.GetEventInfo(e.id)
-      local tip = ((ns.MyTip and ns.MyTip(info)) or TipFor(info.spellName)):gsub("<(.-)>", "|cffff66cc<%1>|r")
+      e.tip = ((ns.MyTip and ns.MyTip(info)) or TipFor(info.spellName)):gsub("<(.-)>", "|cffff66cc<%1>|r")
       r.icon:SetTexture(info.iconFileID)
+      r.name:SetWidth(0)
       r.name:SetText(info.spellName)
-      r.tip:SetWidth(width - 12)
-      r.tip:SetText(tip)
+      r.tip:SetWidth(0)
+      r.tip:SetText(e.tip)
+      -- 비밀값 이름은 길이를 잴 수 없어 고정 폭으로 잡는다
+      local nameW = 140
+      if not (issecretvalue and issecretvalue(info.spellName)) then nameW = r.name:GetStringWidth() end
+      width = math.max(width, nameW + 46, r.tip:GetStringWidth() + 46)
+    end
+  end
+  width = math.min(math.ceil(width), max)
+
+  local y = 0
+  for i, r in ipairs(rows) do
+    local e = list[i]
+    if e then
+      local tip = e.tip
+      r.name:ClearAllPoints()
+      r.name:SetWidth(width - 46)
+      r.tip:ClearAllPoints()
+      r.tip:SetWidth(width - 46)
+      local h = 36
+      if tip == "" then
+        r.name:SetPoint("LEFT", 39, 0)
+      else
+        r.name:SetPoint("TOPLEFT", 39, -5)
+        r.tip:SetPoint("TOPLEFT", 39, -20)
+        h = math.max(36, math.ceil(r.tip:GetStringHeight()) + 26)
+      end
       r.time:SetFormattedText("%.0f", math.ceil(e.rem))
-      local h = tip == "" and 24 or 29 + r.tip:GetStringHeight()
+      if e.rem <= 2 then r.time:SetTextColor(1, 0.25, 0.25) else r.time:SetTextColor(1, 1, 1) end
       r:SetSize(width, h)
       r:ClearAllPoints()
       r:SetPoint("TOP", 0, -y)

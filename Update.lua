@@ -1,9 +1,9 @@
 local _, ns = ...
 
 -- 새 버전을 낼 때: TOC 의 Version 과 아래 VERSION, NOTES 를 같이 바꿀 것
-local VERSION = "7.1"
+local VERSION = "7.2"
 local NOTES = [[
-- 미리보기를 다시 누르면 꺼지도록 수정
+- 타임라인 창 폭 자동 조절, 남은 초를 크게 표시
 ]]
 local URL = "https://github.com/tunup001-bot/MplusTips"
 local PREFIX, lastSent, told = "MPTVER", 0, false

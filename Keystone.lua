@@ -161,6 +161,7 @@ local MainFrame = CreateFrame("Frame", "MplusTipsKeyMainFrame", UIParent, "Backd
 MainFrame:SetSize(260, 20)
 MainFrame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -200)
 MainFrame:SetMovable(true); MainFrame:RegisterForDrag("LeftButton")
+if MainFrame.SetDontSavePosition then MainFrame:SetDontSavePosition(true) end
 MainFrame:SetScript("OnDragStart", MainFrame.StartMoving)
 MainFrame:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()

@@ -1,10 +1,9 @@
 local _, ns = ...
 
 -- 새 버전을 낼 때: TOC 의 Version 과 아래 VERSION, NOTES 를 같이 바꿀 것
-local VERSION = "6.9"
+local VERSION = "7.0"
 local NOTES = [[
-- 설정창 새 디자인, 항목 정리
-- 스킬 기믹 편집창도 같은 디자인으로 변경
+- 창 위치를 모든 캐릭터가 같이 쓰도록 변경
 ]]
 local URL = "https://github.com/tunup001-bot/MplusTips"
 local PREFIX, lastSent, told = "MPTVER", 0, false

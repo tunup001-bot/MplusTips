@@ -35,6 +35,7 @@ local function Build()
   bar:SetBackdrop(ns.BACKDROP)
   bar:SetBackdropColor(0, 0, 0, 0.85)
   bar:SetMovable(true)
+  if bar.SetDontSavePosition then bar:SetDontSavePosition(true) end
   bar:SetClampedToScreen(true)
   bar:EnableMouse(true)
   bar:RegisterForDrag("LeftButton")

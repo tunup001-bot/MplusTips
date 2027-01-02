@@ -43,6 +43,7 @@ toast.text:SetWidth(340)
 toast.text:SetJustifyH("LEFT")
 toast.token = 0
 toast:SetMovable(true)
+if toast.SetDontSavePosition then toast:SetDontSavePosition(true) end
 toast:RegisterForDrag("LeftButton")
 toast:SetScript("OnDragStart", toast.StartMoving)
 toast:SetScript("OnDragStop", function(self)

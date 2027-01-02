@@ -7,6 +7,7 @@ box:SetBackdrop(ns.BACKDROP)
 box:SetBackdropColor(0, 0, 0, 0.8)
 box:SetBackdropBorderColor(1, 0.82, 0, 1)
 box:SetMovable(true)
+if box.SetDontSavePosition then box:SetDontSavePosition(true) end
 box:SetClampedToScreen(true)
 box:EnableMouse(true)
 box:RegisterForDrag("LeftButton")

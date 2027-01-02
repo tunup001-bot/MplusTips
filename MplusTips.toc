@@ -2,7 +2,7 @@
 ## Title: MplusTips (기믹 전송 + 보스 경고)
 ## Notes: 채팅 전송 버튼, DBM/BigWigs 상단 경고, 파티 쐐기돌 목록.
 ## Author: 재곤
-## Version: 6.8
+## Version: 6.9
 ## OptionalDeps: DBM-Core, BigWigs, Details, AstralKeys
 ## AddonCompartmentFunc: MplusTips_Options
 ## SavedVariables: MplusTipsDB
@@ -11,6 +11,7 @@ Data.lua
 Brief.lua
 Aliases.lua
 # Season2.lua  (2시즌 던전: 서버가 2시즌이 되면 앞의 "# " 를 지우세요)
+Skin.lua
 Core.lua
 Panel.lua
 Voice.lua

@@ -1,10 +1,10 @@
 local _, ns = ...
 
 -- 새 버전을 낼 때: TOC 의 Version 과 아래 VERSION, NOTES 를 같이 바꿀 것
-local VERSION = "6.8"
+local VERSION = "6.9"
 local NOTES = [[
-- 경고음, 던전, 보스, 기믹 선택을 목록으로 변경
-- 경고음 10종, 음성 읽기, 알림별 켜기/끄기, 미니맵 버튼 추가
+- 설정창 새 디자인, 항목 정리
+- 스킬 기믹 편집창도 같은 디자인으로 변경
 ]]
 local URL = "https://github.com/tunup001-bot/MplusTips"
 local PREFIX, lastSent, told = "MPTVER", 0, false

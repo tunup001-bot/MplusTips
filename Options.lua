@@ -2,6 +2,7 @@ local _, ns = ...
 
 -- 설정창 하나에 탭 4개
 local win, category, page, y
+local WIDTH, HEIGHT = 720, 560
 local pages, tabs, rows = {}, {}, {}
 
 local function Clamp(v, a, b) return math.max(a, math.min(b, v)) end
@@ -18,8 +19,7 @@ local function Text(text, x, dy, font, parent)
 end
 
 local function Button(text, w, x, dy, fn, parent)
-  local b = CreateFrame("Button", nil, parent or page, "UIPanelButtonTemplate")
-  b:SetSize(w, 22)
+  local b = ns.Skin.Button(parent or page, w)
   b:SetPoint("TOPLEFT", x, dy)
   b:SetText(text)
   b:SetScript("OnClick", function() fn() Update() ns.RefreshMovers() end)
@@ -31,7 +31,7 @@ local function Header(text)
   y = y - 8
   Text(text, 16, y, "GameFontNormal")
   local line = page:CreateTexture(nil, "ARTWORK")
-  line:SetColorTexture(1, 0.82, 0, 0.35)
+  line:SetColorTexture(0.95, 0.68, 0.20, 0.35)
   line:SetSize(540, 1)
   line:SetPoint("TOPLEFT", 16, y - 16)
   y = y - 24
@@ -72,6 +72,8 @@ local function General()
   Toggle("보스 경고 / 기믹 창", function() return db.dbm end, function() db.dbm = not db.dbm end)
   Number("경고 표시 시간", function() return (db.toastSecs or 6) .. "초" end,
     function(d) db.toastSecs = Clamp((db.toastSecs or 6) + d, 2, 15) end)
+  Number("시전 몇 초 전 표시", function() return (db.lead or 5) .. "초" end,
+    function(d) db.lead = Clamp((db.lead or 5) + d, 3, 10) end)
   Toggle("탱커 대상도 표시", function() return db.showTankTarget end,
     function() db.showTankTarget = not db.showTankTarget end)
   Toggle("기본 타임라인 숨김", function() return db.hideTimeline end, function()
@@ -83,6 +85,10 @@ local function General()
   Number("버튼 창 크기", function() return Pct(db.quickScale or 1) end, function(d)
     db.quickScale = Clamp((db.quickScale or 1) + d * 0.1, 0.6, 2)
     ns.QuickRefresh()
+  end)
+  Toggle("미니맵 버튼", function() return not db.minimapOff end, function()
+    db.minimapOff = not db.minimapOff
+    ns.MinimapRefresh()
   end)
   Header("도구")
   Button("스킬 기믹 편집", 130, 24, y, function() ns.OpenEditor() end)
@@ -100,6 +106,13 @@ local function Alerts()
     local key = k[1]
     local function C() return ns.Cfg(key) end
     Header(k[2])
+    local flag = ({ line = "lineOff", target = "targetOff", warn = "warnOff", boss = "panelOff" })[key]
+    if flag then
+      Toggle("표시", function() return not ns.S()[flag] end, function()
+        ns.S()[flag] = not ns.S()[flag]
+        if key == "boss" then ns.RefreshPanel() end
+      end)
+    end
     Number("크기", function() return Pct(C().scale) end,
       function(d) C().scale = Clamp(C().scale + d * 0.1, 0.5, 2) end)
     Number("너비", function() return C().width end,
@@ -180,70 +193,102 @@ end
 
 local function Extra()
   local db = ns.S()
-  local function Flag(text, key, after)
-    Toggle(text, function() return not db[key] end, function()
-      db[key] = not db[key]
-      if after then after() end
-    end)
-  end
-  Header("알림 종류별 켜기")
-  Flag("타임라인 스킬", "lineOff")
-  Flag("대상자 표시", "targetOff")
-  Flag("경고 문구", "warnOff")
-  Flag("보스 기믹 창", "panelOff", ns.RefreshPanel)
-  Header("타임라인 / 음성")
-  Number("시전 몇 초 전 표시", function() return (db.lead or 5) .. "초" end,
-    function(d) db.lead = Clamp((db.lead or 5) + d, 3, 10) end)
-  Toggle("기믹 음성 읽기", function() return db.tts end, function() db.tts = not db.tts end)
-  Button("음성 테스트", 100, 260, y, function()
-    if not ns.Speak("바닥 외곽에 깔기") then ns.Print("이 클라이언트에서는 음성을 쓸 수 없습니다.") end
+  Header("보스 기믹 창")
+  Toggle("기믹 창 표시", function() return not db.panelOff end, function()
+    db.panelOff = not db.panelOff
+    ns.RefreshPanel()
   end)
-  y = y - 26
-  Header("보스 기믹 창 / 미니맵")
   Number("글자 크기", function() return db.panelFont or 12 end,
     function(d) db.panelFont = Clamp((db.panelFont or 12) + d, 9, 20) ns.RefreshPanel() end)
   Number("배경 진하기", function() return Pct(db.panelAlpha or 0.8) end,
     function(d) db.panelAlpha = Clamp((db.panelAlpha or 0.8) + d * 0.1, 0, 1) ns.RefreshPanel() end)
-  Flag("미니맵 버튼", "minimapOff", ns.MinimapRefresh)
+  Header("음성")
+  Toggle("기믹 음성 읽기", function() return db.tts end, function() db.tts = not db.tts end)
+  Button("음성 테스트", 100, 260, y, function()
+    if not ns.Speak("바닥 외곽에 깔기") then ns.Print("이 클라이언트에서는 음성을 쓸 수 없습니다.") end
+  end)
 end
 
 local function Select(n)
+  ns.MenuClose()
   for i, p in ipairs(pages) do
     p:SetShown(i == n)
-    if i == n then tabs[i]:LockHighlight() else tabs[i]:UnlockHighlight() end
+    tabs[i].sel:SetShown(i == n)
   end
   Update()
 end
 
+-- 길어지는 탭은 마우스 휠로 스크롤
+local function Page()
+  local sf = CreateFrame("ScrollFrame", nil, win)
+  sf:SetPoint("TOPLEFT", 140, -40)
+  sf:SetPoint("BOTTOMRIGHT", -8, 8)
+  local child = CreateFrame("Frame", nil, sf)
+  child:SetSize(WIDTH - 148, 10)
+  sf:SetScrollChild(child)
+  sf:EnableMouseWheel(true)
+  sf:SetScript("OnMouseWheel", function(self, d)
+    local max = math.max(0, child:GetHeight() - self:GetHeight())
+    self:SetVerticalScroll(Clamp(self:GetVerticalScroll() - d * 40, 0, max))
+  end)
+  return sf, child
+end
+
 local function Build()
-  win = CreateFrame("Frame", "MplusTipsOptions")
+  win = CreateFrame("Frame", "MplusTipsOptions", UIParent)
+  win:SetSize(WIDTH, HEIGHT)
+  win:SetPoint("CENTER")
+  win:SetFrameStrata("HIGH")
+  win:SetClampedToScreen(true)
+  win:SetMovable(true)
+  win:EnableMouse(true)
+  win:RegisterForDrag("LeftButton")
+  win:SetScript("OnDragStart", win.StartMoving)
+  win:SetScript("OnDragStop", win.StopMovingOrSizing)
   win:Hide()
-  Text("MplusTips 설정", 16, -14, "GameFontNormalLarge", win)
-  for i, v in ipairs({ { "일반", General }, { "상단 알림", Alerts }, { "쐐기돌", Keys }, { "순간이동", Teleport }, { "화면·음성", Extra } }) do
-    tabs[i] = Button(v[1], 110, 16 + (i - 1) * 114, -40, function() Select(i) end, win)
-    page = CreateFrame("Frame", nil, win)
-    page:SetPoint("TOPLEFT", 0, -68)
-    page:SetPoint("BOTTOMRIGHT", 0, 0)
-    pages[i], y = page, 0
+  tinsert(UISpecialFrames, "MplusTipsOptions")
+  ns.Skin.Fill(win, 0.075, 0.08, 0.09, 0.97)
+  ns.Skin.Edge(win, 0.55)
+  local bar = win:CreateTexture(nil, "BORDER")
+  bar:SetColorTexture(0.11, 0.115, 0.13, 1)
+  bar:SetPoint("TOPLEFT", 1, -1)
+  bar:SetPoint("TOPRIGHT", -1, -1)
+  bar:SetHeight(32)
+  Text("|cfff2ad33MplusTips|r 설정", 14, -9, "GameFontNormalLarge", win)
+  local close = Button("X", 24, WIDTH - 30, -6, function() win:Hide() end, win)
+  close:SetHeight(22)
+  for i, v in ipairs({ { "일반", General }, { "상단 알림", Alerts }, { "보스 창·음성", Extra }, { "쐐기돌", Keys }, { "순간이동", Teleport } }) do
+    tabs[i] = Button(v[1], 120, 10, -44 - (i - 1) * 30, function() Select(i) end, win)
+    tabs[i]:SetHeight(26)
+    pages[i], page = Page()
+    y = 0
     v[2]()
+    page:SetHeight(-y + 40)
   end
   win:SetScript("OnShow", Update)
   win:SetScript("OnHide", function() ns.HideMovers() ns.MenuClose() end)
   Select(1)
 end
 
--- 게임 설정 > 애드온 목록에 등록
+-- 게임 설정 > 애드온 목록에는 여는 버튼만 둔다
 local f = CreateFrame("Frame")
 f:RegisterEvent("PLAYER_LOGIN")
 f:SetScript("OnEvent", function()
   Build()
-  category = Settings.RegisterCanvasLayoutCategory(win, "MplusTips")
+  local stub = CreateFrame("Frame")
+  local b = ns.Skin.Button(stub, 180, 28)
+  b:SetPoint("TOPLEFT", 16, -16)
+  b:SetText("MplusTips 설정 열기")
+  b:SetScript("OnClick", function() ns.Options() end)
+  category = Settings.RegisterCanvasLayoutCategory(stub, "MplusTips")
   Settings.RegisterAddOnCategory(category)
 end)
 
 function ns.Options()
   if InCombatLockdown() then ns.Print("설정창은 전투 후에 열 수 있습니다.") return end
-  if category then Settings.OpenToCategory(category:GetID()) end
+  if not win then return end
+  if SettingsPanel and SettingsPanel:IsShown() then HideUIPanel(SettingsPanel) end
+  win:SetShown(not win:IsShown())
 end
 
 function MplusTips_Options() ns.Options() end

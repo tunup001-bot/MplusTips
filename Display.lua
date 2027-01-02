@@ -12,11 +12,13 @@ local SOUNDS = {
   { "공격대 경보", RW },
   { "준비 확인",   SOUNDKIT and SOUNDKIT.READY_CHECK or 8960 },
   { "자명종",      ALARM },
-  { "경보 3연타",  RW, times = 3 },
+  { "침공 경보",   44292 },
   { "직접 입력" },
-  { "자명종 3연타", ALARM, times = 3 },
+  { "전투 시작",   25478 },
   { "보스 경고",   SOUNDKIT and SOUNDKIT.RAID_BOSS_EMOTE_WARNING or 12197 },
   { "음성: 조심",  say = "조심!" },
+  { "도전 신기록", 33338 },
+  { "레벨 업",     SOUNDKIT and SOUNDKIT.LEVEL_UP or 888 },
 }
 ns.frames = {}
 
@@ -56,9 +58,7 @@ function ns.Sound(key)
   if not s then return end
   if s.say then ns.Speak(s.say) return end
   if s[2] then
-    for i = 0, (s.times or 1) - 1 do
-      C_Timer.After(i * 0.4, function() PlaySound(s[2], "Master") end)
-    end
+    PlaySound(s[2], "Master")
     return
   end
   local v = strtrim(c.custom or "")

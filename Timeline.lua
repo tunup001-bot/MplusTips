@@ -16,7 +16,6 @@ for i = 1, ROWS do
   -- BackdropTemplate 은 크기를 계산하므로 쓰지 않는다
   local r = CreateFrame("Frame", nil, box)
   r.bg = ns.Skin.Fill(r, 0, 0, 0, 0.8)
-  ns.Skin.Edge(r, 1)
   r.icon = r:CreateTexture(nil, "ARTWORK")
   r.icon:SetSize(30, 30)
   r.icon:SetPoint("LEFT", 3, 0)
@@ -27,6 +26,17 @@ for i = 1, ROWS do
   r.text:SetJustifyH("LEFT")
   r.text:SetSpacing(3)
   r.text:SetTextColor(1, 0.82, 0)
+  -- 아이콘에 마우스를 올리면 스킬 설명
+  r.hit = CreateFrame("Frame", nil, r)
+  r.hit:SetSize(30, 30)
+  r.hit:SetPoint("LEFT", 3, 0)
+  r.hit:EnableMouse(true)
+  r.hit:SetScript("OnEnter", function(self)
+    if type(r.spellID) == "nil" then return end
+    GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+    if pcall(GameTooltip.SetSpellByID, GameTooltip, r.spellID) then GameTooltip:Show() else GameTooltip:Hide() end
+  end)
+  r.hit:SetScript("OnLeave", function() GameTooltip:Hide() end)
   rows[i] = r
 end
 
@@ -93,6 +103,8 @@ local function Draw(list)
         h = math.max(36, math.ceil(measure:GetStringHeight()) + 24)
       end
       r.icon:SetTexture(info.iconFileID)
+      r.spellID = info.spellID
+      r.hit:EnableMouse(not e.info)   -- 위치 옮기기 중에는 끌 수 있게 끈다
       r.text:SetWidth(wrap and maxText or 0)
       if tip == "" then
         r.text:SetFormattedText("|cffffffff%s|r", info.spellName)

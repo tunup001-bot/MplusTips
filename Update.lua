@@ -1,8 +1,9 @@
 local _, ns = ...
 
 -- 새 버전을 낼 때: TOC 의 Version 과 아래 VERSION, NOTES 를 같이 바꿀 것
-local VERSION = "7.6"
+local VERSION = "7.7"
 local NOTES = [[
+- 대상자를 최대 3줄까지 함께 표시, 이름 잘림 수정
 - 배경 진하기 설정을 하나로 합침
 - 노란 테두리 제거, 스킬 툴팁 추가, 경고음 교체
 ]]

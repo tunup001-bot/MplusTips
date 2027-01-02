@@ -13,26 +13,27 @@ ns.tl = box
 
 local rows = {}
 for i = 1, ROWS do
-  local r = CreateFrame("Frame", nil, box, "BackdropTemplate")
-  r:SetBackdrop(ns.BACKDROP)
-  r:SetBackdropColor(0, 0, 0, 0.8)
-  r:SetBackdropBorderColor(1, 0.82, 0, 1)
+  -- BackdropTemplate 은 크기를 계산하므로 쓰지 않는다
+  local r = CreateFrame("Frame", nil, box)
+  r.bg = ns.Skin.Fill(r, 0, 0, 0, 0.8)
+  ns.Skin.Edge(r, 1)
   r.icon = r:CreateTexture(nil, "ARTWORK")
   r.icon:SetSize(30, 30)
   r.icon:SetPoint("LEFT", 3, 0)
-  -- 남은 초는 아이콘 위에 크게
   r.time = r:CreateFontString(nil, "OVERLAY")
   r.time:SetFont(STANDARD_TEXT_FONT, 20, "THICKOUTLINE")
   r.time:SetPoint("CENTER", r.icon, "CENTER", 0, 0)
-  r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  r.name:SetHeight(12)
-  r.name:SetJustifyH("LEFT")
-  r.name:SetWordWrap(false)
-  r.tip = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  r.tip:SetJustifyH("LEFT")
-  r.tip:SetSpacing(2)
+  r.text = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  r.text:SetJustifyH("LEFT")
+  r.text:SetSpacing(3)
+  r.text:SetTextColor(1, 0.82, 0)
   rows[i] = r
 end
+
+-- 읽을 수 있는 기믹 문구의 길이만 잰다
+local measure = box:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+measure:SetSpacing(3)
+measure:Hide()
 
 -- 스킬 이름이 읽히면 Data.lua 의 기믹 문구를 찾는다
 local warned
@@ -69,57 +70,46 @@ local function Collect()
   return list
 end
 
-local function Update()
+local function Draw(list)
   local db = ns.S()
-  if not db or not db.dbm or db.lineOff then box:Hide() return end
-  local list = Collect()
-  if #list == 0 then box:Hide() wipe(played) return end
   ns.Place("line", box)
-  -- 내용 길이에 맞춰 폭을 정한다 (설정의 '너비'는 최대 폭)
-  local max, width = ns.Cfg("line").width, 150
+  -- 폭은 글자 길이를 따라간다 (설정의 '너비'는 줄바꿈 기준)
+  local maxText, y = ns.Cfg("line").width - 46, 0
   for i, r in ipairs(rows) do
     local e = list[i]
     if e then
-      local info = C_EncounterTimeline.GetEventInfo(e.id)
-      e.tip = ((ns.MyTip and ns.MyTip(info)) or TipFor(info.spellName)):gsub("<(.-)>", "|cffff66cc<%1>|r")
-      r.icon:SetTexture(info.iconFileID)
-      r.name:SetWidth(0)
-      r.name:SetText(info.spellName)
-      r.tip:SetWidth(0)
-      r.tip:SetText(e.tip)
-      -- 비밀값 이름은 길이를 잴 수 없어 고정 폭으로 잡는다
-      local nameW = 140
-      if not (issecretvalue and issecretvalue(info.spellName)) then nameW = r.name:GetStringWidth() end
-      width = math.max(width, nameW + 46, r.tip:GetStringWidth() + 46)
-    end
-  end
-  width = math.min(math.ceil(width), max)
-
-  local y = 0
-  for i, r in ipairs(rows) do
-    local e = list[i]
-    if e then
-      local tip = e.tip
-      r.name:ClearAllPoints()
-      r.name:SetWidth(width - 46)
-      r.tip:ClearAllPoints()
-      r.tip:SetWidth(width - 46)
-      local h = 36
-      if tip == "" then
-        r.name:SetPoint("LEFT", 39, 0)
-      else
-        r.name:SetPoint("TOPLEFT", 39, -5)
-        r.tip:SetPoint("TOPLEFT", 39, -20)
-        h = math.max(36, math.ceil(r.tip:GetStringHeight()) + 26)
+      local info = e.info
+      if not info then info = C_EncounterTimeline.GetEventInfo(e.id) end
+      local tip = (e.tip or (ns.MyTip and ns.MyTip(info)) or TipFor(info.spellName)):gsub("<(.-)>", "|cffff66cc<%1>|r")
+      ns.Font(r.text, 13)
+      ns.Font(measure, 13)
+      r.bg:SetColorTexture(0, 0, 0, ns.Alpha())
+      local wrap, h = false, 36
+      if tip ~= "" then
+        measure:SetWidth(0)
+        measure:SetText(tip)
+        wrap = measure:GetStringWidth() > maxText
+        if wrap then measure:SetWidth(maxText) end
+        h = math.max(36, math.ceil(measure:GetStringHeight()) + 24)
       end
+      r.icon:SetTexture(info.iconFileID)
+      r.text:SetWidth(wrap and maxText or 0)
+      if tip == "" then
+        r.text:SetFormattedText("|cffffffff%s|r", info.spellName)
+      else
+        r.text:SetFormattedText("|cffffffff%s|r\n%s", info.spellName, tip)
+      end
+      r.text:ClearAllPoints()
+      r.text:SetPoint("CENTER", box, "TOP", 16, -y - h / 2)
+      r:ClearAllPoints()
+      r:SetPoint("LEFT", r.text, "LEFT", -39, 0)
+      r:SetPoint("RIGHT", r.text, "RIGHT", 8, 0)
+      r:SetHeight(h)
       r.time:SetFormattedText("%.0f", math.ceil(e.rem))
       if e.rem <= 2 then r.time:SetTextColor(1, 0.25, 0.25) else r.time:SetTextColor(1, 1, 1) end
-      r:SetSize(width, h)
-      r:ClearAllPoints()
-      r:SetPoint("TOP", 0, -y)
       y = y + h + 2
       r:Show()
-      if not played[e.id] then
+      if e.id and not played[e.id] then
         played[e.id] = true
         ns.Sound("line")
         if db.tts and tip ~= "" then ns.Speak(tip) end
@@ -130,6 +120,47 @@ local function Update()
   end
   box:SetHeight(y)
   box:Show()
+end
+
+-- 위치 옮기기: 가장 긴 기믹으로 실제 모양을 보여준다
+local sampling = false
+function ns.LineSample(on)
+  sampling = on
+  box:EnableMouse(on)
+  if not on then box:Hide() return end
+  local long = "<마나 폭탄> 바닥 외곽에 깔기"
+  for _, d in pairs(ns.dungeons) do
+    for _, boss in ipairs(d.bosses) do
+      for _, t in ipairs(boss.tips) do
+        if #t[2] > #long then long = t[2] end
+      end
+    end
+  end
+  Draw({
+    { info = { iconFileID = 136048, spellName = long:match("<(.-)>") or "가장 긴 기믹" }, tip = long, rem = 2 },
+    { info = { iconFileID = 135808, spellName = "끌어서 이동" }, tip = "", rem = 5 },
+  })
+end
+
+box:SetMovable(true)
+if box.SetDontSavePosition then box:SetDontSavePosition(true) end
+box:RegisterForDrag("LeftButton")
+box:SetScript("OnDragStart", box.StartMoving)
+box:SetScript("OnDragStop", function(self)
+  self:StopMovingOrSizing()
+  local c, scale = ns.Cfg("line"), self:GetScale()
+  c.x = math.floor(self:GetCenter() * scale - UIParent:GetWidth() / 2 + 0.5)
+  c.y = math.floor(self:GetTop() * scale - UIParent:GetHeight() + 0.5)
+  ns.Place("line", self)
+end)
+
+local function Update()
+  if sampling then return end
+  local db = ns.S()
+  if not db or not db.dbm or db.lineOff then box:Hide() return end
+  local list = Collect()
+  if #list == 0 then box:Hide() wipe(played) return end
+  Draw(list)
 end
 
 if C_EncounterTimeline then

@@ -109,6 +109,11 @@ local function General()
 end
 
 local function Alerts()
+  Header("공통 모양")
+  Number("배경 진하기", function() return Pct(ns.Alpha()) end,
+    function(d) ns.S().bgAlpha = Clamp(ns.Alpha() + d * 0.1, 0, 1) ns.RefreshMovers() end)
+  Number("글자 두께", function() return ({ [0] = "보통", "굵게", "더 굵게" })[ns.S().bold or 1] end,
+    function(d) ns.S().bold = Clamp((ns.S().bold or 1) + d, 0, 2) ns.RefreshMovers() end)
   for _, k in ipairs(ns.KEYS) do
     local key = k[1]
     local function C() return ns.Cfg(key) end
@@ -121,9 +126,9 @@ local function Alerts()
       end)
     end
     Number("크기", function() return Pct(C().scale) end,
-      function(d) C().scale = Clamp(C().scale + d * 0.1, 0.5, 2) end)
+      function(d) C().scale = Clamp(C().scale + d * 0.1, 0.5, 2) ns.RefreshMovers() end)
     Number("너비", function() return C().width end,
-      function(d) C().width = Clamp(C().width + d * 20, 180, 480) end)
+      function(d) C().width = Clamp(C().width + d * 20, 180, 480) ns.RefreshMovers() end)
     Label("경고음")
     local s
     s = Button("", 100, 260, y, function()

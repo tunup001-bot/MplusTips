@@ -6,22 +6,17 @@ local KEYS = {
   { "target", "대상자 표시",   y = -250, sound = 0 },
   { "warn",   "경고 문구",     y = -310, sound = 1 },
 }
+local RW = SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959
+local ALARM = SOUNDKIT and SOUNDKIT.ALARM_CLOCK_WARNING_3 or 12889
 local SOUNDS = {
-  { "공격대 경보", SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959 },
+  { "공격대 경보", RW },
   { "준비 확인",   SOUNDKIT and SOUNDKIT.READY_CHECK or 8960 },
-  { "자명종",      SOUNDKIT and SOUNDKIT.ALARM_CLOCK_WARNING_3 or 12889 },
-  { "지도 신호",   SOUNDKIT and SOUNDKIT.MAP_PING or 3175 },
+  { "자명종",      ALARM },
+  { "경보 3연타",  RW, times = 3 },
   { "직접 입력" },
-  { "알람 1", SOUNDKIT and SOUNDKIT.ALARM_CLOCK_WARNING_1 or 18871 },
-  { "알람 2", SOUNDKIT and SOUNDKIT.ALARM_CLOCK_WARNING_2 or 12867 },
-  { "귓속말", SOUNDKIT and SOUNDKIT.TELL_MESSAGE or 3081 },
-  { "보스 귓속말", SOUNDKIT and SOUNDKIT.UI_RAID_BOSS_WHISPER_WARNING or 37666 },
-  { "퀘스트 완료", SOUNDKIT and SOUNDKIT.IG_QUEST_LIST_COMPLETE or 878 },
-  { "전장 입장", SOUNDKIT and SOUNDKIT.PVP_THROUGH_QUEUE or 8459 },
-  { "파티 초대", SOUNDKIT and SOUNDKIT.IG_PLAYER_INVITE or 880 },
-  { "배틀넷 알림", SOUNDKIT and SOUNDKIT.UI_BNET_TOAST or 18019 },
-  { "획득 알림", SOUNDKIT and SOUNDKIT.UI_EPICLOOT_TOAST or 31578 },
-  { "전설 획득", SOUNDKIT and SOUNDKIT.UI_LEGENDARY_LOOT_TOAST or 63971 },
+  { "자명종 3연타", ALARM, times = 3 },
+  { "보스 경고",   SOUNDKIT and SOUNDKIT.RAID_BOSS_EMOTE_WARNING or 12197 },
+  { "음성: 조심",  say = "조심!" },
 }
 ns.frames = {}
 
@@ -38,6 +33,13 @@ function ns.Cfg(key)
   return c
 end
 
+-- 글자 두께: 0 보통, 1 굵게, 2 아주 굵게 (외곽선으로 두껍게 보이게 함)
+function ns.Font(fs, size)
+  local flags = ({ [0] = "", "OUTLINE", "THICKOUTLINE" })[ns.S().bold or 1]
+  fs:SetFont(STANDARD_TEXT_FONT, size, flags)
+end
+function ns.Alpha() return ns.S().bgAlpha or 0.8 end
+
 -- 크기와 위치 적용 (위치는 화면 위 가운데 기준)
 function ns.Place(key, frame)
   local c = ns.Cfg(key)
@@ -49,9 +51,16 @@ end
 
 function ns.Sound(key)
   local c = ns.Cfg(key)
+  if c.sound > #SOUNDS then c.sound = 1 end
   local s = SOUNDS[c.sound]
   if not s then return end
-  if s[2] then PlaySound(s[2], "Master") return end
+  if s.say then ns.Speak(s.say) return end
+  if s[2] then
+    for i = 0, (s.times or 1) - 1 do
+      C_Timer.After(i * 0.4, function() PlaySound(s[2], "Master") end)
+    end
+    return
+  end
   local v = strtrim(c.custom or "")
   if tonumber(v) then PlaySound(tonumber(v), "Master")
   elseif v ~= "" then PlaySoundFile(v, "Master") end
@@ -87,9 +96,13 @@ end
 local function ShowMovers(on)
   moving = on
   for _, k in ipairs(KEYS) do
-    movers[k[1]] = movers[k[1]] or Mover(k)
-    ns.Place(k[1], movers[k[1]])
-    movers[k[1]]:SetShown(on)
+    if k[1] == "line" and ns.LineSample then
+      ns.LineSample(on)   -- 실제 모양 그대로 보여주고 끌어서 옮긴다
+    else
+      movers[k[1]] = movers[k[1]] or Mover(k)
+      ns.Place(k[1], movers[k[1]])
+      movers[k[1]]:SetShown(on)
+    end
   end
 end
 

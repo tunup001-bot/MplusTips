@@ -32,6 +32,9 @@ local function Show(unit, channel)
   local target = UnitSpellTargetName(unit)
   if type(spell) == "nil" or type(target) == "nil" then return end
   ns.Place("target", box)
+  ns.Font(text, 13)
+  ns.Font(sub, 12)
+  box:SetBackdropColor(0, 0, 0, ns.Alpha())
   local tip = (ns.MyTipByName and ns.MyTipByName(spell)) or (ns.TipFor and ns.TipFor(spell)) or ""
   tip = tip:gsub("<(.-)>", "|cffff66cc<%1>|r")
   text:SetFormattedText("%s → %s", spell, target)
